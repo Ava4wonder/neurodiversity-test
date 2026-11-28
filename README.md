@@ -1,42 +1,61 @@
-# Neurodiversity Trait Profile
+# Sensitivity Type Profile
 
-An evidence-cited, transparent **neurodiversity trait test** with an MBTI-style flow. It measures 9 trait dimensions and the respondent's everyday comfort zone (light, sound, temperature, humidity…), then produces a **visual report** and a **cartoon type card**.
+*For minds that feel a little different.*
 
-> **Not a diagnostic tool.** This is a self-reflection instrument in early development (v0.1.0, *draft*). It has not been piloted or normed yet. Only a qualified professional can diagnose ADHD, autism, dyslexia, dyscalculia or dyspraxia.
+An evidence-cited, **MBTI-style sensitivity test**. It looks at you from **4 core angles**, which form a 4-letter code (**16 types**), plus 3 extra angles, a sensory map (sound, light, touch, smell & taste, temperature & humidity) and your **ideal surroundings**. You get a visual report and a cartoon type card.
+
+It is built for the many people who feel "a bit different", such as easily overloaded by noise, particular about textures or temperature, quick to get bored, or drained by other people's moods, but who don't meet (and aren't looking for) a diagnosis. Sensitivity is treated as a normal trait that everyone has to some degree.
+
+> **Not a diagnostic tool, and no type is better than another.** v0.2.0 is a *draft*: evidence-cited but not yet piloted or normed.
+
+**Live:** https://ava4wonder.github.io/neurodiversity-test/
 
 <p align="center">
-  <img src="docs/images/results-hero.png" alt="Results page showing The Spark type card, summary, citations and profile signature" width="900">
+  <img src="docs/images/results-hero.png" alt="Results page: The Spark (FVAO) type card with mascot, badges, letter code and four angle bars" width="900">
 </p>
+
+## The four angles
+
+| Angle | First pole | Second pole | Measures |
+|---|---|---|---|
+| **Senses** | **F**ine-tuned | **S**teady | how strongly sound, light, texture, smell and temperature register |
+| **Stimulation** | **V**ivid | **Q**uiet | appetite for intensity and novelty vs calm and a steady pace |
+| **People & mood** | **A**ttuned | **B**uffered | how much other people's moods and the atmosphere get in |
+| **Change** | **R**ooted | **O**pen | need for routine and predictability vs ease with change |
+
+**Extra angles** (shown alongside the code): Daily rhythm (night owl ↔ early bird), Body signals (body-tuned ↔ body-quiet), Focus style (roaming ↔ deep).
+
+Every angle is a continuum. The report shows **% strength** for each one, writes near-middle ("balanced") letters in lower case, and names your **neighbour type**. This is because a 4-letter code is a summary, not a fixed identity (see [Scoring §9](docs/03-scoring-mechanism.md#9-simulation-results-v020-n--400-per-type)).
+
+<p align="center">
+  <img src="docs/images/types.png" alt="Type gallery: Sanctuary family (rabbit) and Kaleidoscope family (hummingbird), four types each with heart/shield and sprout/plane badges" width="900">
+</p>
+
+**16 types in 4 families.** The first two letters set the family and mascot: Sanctuary 🐰 (FQ), Kaleidoscope 🐦 (FV), Adventure 🦦 (SV), Grounded 🐢 (SQ). Badges show the other two letters: ♥ Attuned / 🛡 Buffered, 🌱 Rooted / ✈ Open.
 
 ## The three traceable documents
 
-The frontend holds **no test content and no scoring logic of its own**. It reads the content files at build time and runs them through a pure scoring engine. To iterate on the test, you edit these, not the UI:
+The frontend holds **no test content and no scoring logic of its own**. It reads the content files at build time and runs them through a pure scoring engine. To iterate on the test, edit these:
 
 | # | Document | Human-readable | Machine-readable (read by the app) |
 |---|---|---|---|
-| 1 | **Question Bank Design Guidelines** | [docs/01-question-bank-design-guidelines.md](docs/01-question-bank-design-guidelines.md) | enforced by `npm run validate` (rule IDs `G-x.y`) |
+| 1 | **Question Bank Design Guidelines** | [docs/01-question-bank-design-guidelines.md](docs/01-question-bank-design-guidelines.md) | enforced by `npm run validate` (rule IDs `G-x.y`, `T-x`) |
 | 2 | **Test Set + Type Set** | [docs/02-test-set-and-type-set.md](docs/02-test-set-and-type-set.md) | [`content/test-set.yaml`](content/test-set.yaml), [`content/type-set.yaml`](content/type-set.yaml) |
 | 3 | **Scoring Mechanism** | [docs/03-scoring-mechanism.md](docs/03-scoring-mechanism.md) | [`content/scoring.yaml`](content/scoring.yaml) → [`src/engine/`](src/engine) |
-| + | **Evidence base** | [docs/generated/evidence-matrix.md](docs/generated/evidence-matrix.md), [references](docs/generated/references.md) | [`content/references.yaml`](content/references.yaml) |
+| + | **Evidence base** | [evidence matrix](docs/generated/evidence-matrix.md), [references](docs/generated/references.md) | [`content/references.yaml`](content/references.yaml) |
 
-Each file carries its own version and changelog. Every report and research export is stamped with the versions that produced it.
+## What's in v0.2.0
 
-## What's in v0.1.0
-
-- **9 dimensions × 6 items** (54 trait items): Attention Drift, Restless Energy, Executive Load, Social Decoding, Sensory Intensity, Routine & Deep Focus, Word Decoding, Number Sense, Motor Coordination.
-- **8 everyday-preference items** ("comfort zone"): light, sound, temperature, humidity, food texture, movement, daily rhythm, workspace. They feed a dimension only where research supports it; otherwise they're descriptive.
-- **Evidence on every item.** Each item has a level (*established* 45, *emerging* 15, *exploratory* 2), a one-line basis (e.g. a DSM-5-TR criterion) and citations. The **evidence level sets the scoring weight** (1 / 0.5 / 0), so unsupported items (e.g. humidity) are collected but never scored.
-- **72 references, 67 DOIs verified against Crossref** (`npm run verify-refs`, [report](reports/reference-verification.md)).
-- **10 types**, each a prototype profile with a hand-drawn mascot: The Spark 🐦, The Daydreamer 🦦, The Deep Diver 🐙, The Kaleidoscope 🦝, The Storyteller 🦊, The Wordsmith 🦜, The Improviser 🐧, The Tuner 🐰, The Navigator 🐢, The Mosaic 🦎 (fallback).
-- **Probabilistic classification** (weighted prototype distance + softmax), with blends, a fallback type and confidence labels, rather than hard MBTI dichotomies.
-- **Optional Go/No-Go reaction task** (commission errors, RT variability) blended in at a capped weight.
+- **52 scored statements + 1 descriptive** (≈ 9 min), including MBTI-style either/or questions and an "ideal surroundings" section (light, sound, temperature). There is also an optional 90-second reaction game that feeds Focus style.
+- **Evidence on every item:** a level (*established* 28, *emerging* 25), a one-line basis and citations. **The level sets the scoring weight** (1 / 0.5 / 0). Humidity is scored at *emerging* weight, based on thermal-comfort research.
+- **60 references; all 55 DOIs verified against Crossref** (`npm run verify-refs`).
+- **Fully traceable reports:** item → keyed value → weight → angle score → letter → type, all shown on the results page.
 - **Response-quality checks:** attention checks, consistency pairs, straight-lining, speed.
-- **Full traceability in every report:** item → keyed value → weight → dimension → distance → type.
-- Accessible: Atkinson Hyperlegible typeface, text size and spacing controls, dark mode, keyboard answering (1-5), mobile layout. Answers stay in the browser.
+- Accessible: Atkinson Hyperlegible typeface, text size and spacing controls, dark mode, keyboard answering (1-5), mobile layout. Answers never leave the browser.
 
-| Question flow | Dimension profile | Comfort zone |
+| Four angles | Sensory map & extra angles | Ideal surroundings |
 |---|---|---|
-| <img src="docs/images/question.png" alt="Question page with five-point agreement scale" width="300"> | <img src="docs/images/results-profile.png" alt="Radar chart and bar list of the nine dimension scores" width="300"> | <img src="docs/images/results-comfort.png" alt="Comfort zone panel with light, sound, temperature, humidity and more" width="300"> |
+| <img src="docs/images/results-angles.png" alt="Four angle bars with strengths, watch-outs and tips" width="300"> | <img src="docs/images/results-sensory.png" alt="Extra angles and the five-channel sensory map" width="300"> | <img src="docs/images/results-surroundings.png" alt="Ideal surroundings cards for sound, light, touch, smell, climate, pace, people, plans, timing" width="300"> |
 
 ## Quick start
 
@@ -48,7 +67,7 @@ npm install
 npm run dev
 ```
 
-Then open the printed URL. Pages: `#/` (start), `#/test`, `#/results`, `#/method` (all content, evidence and parameters rendered from the YAML files), `#/lab` (scoring playground and demo reports).
+Pages: `#/` start · `#/test` · `#/results` · `#/types` (all 16 types) · `#/method` (everything rendered from the YAML files) · `#/lab` (move angle scores, preview any type's report).
 
 ## The iteration loop
 
@@ -65,23 +84,23 @@ flowchart LR
 
 | Command | What it does |
 |---|---|
-| `npm run validate` | Checks the content against the guideline rules: coverage, keying balance, wording, evidence levels, citation integrity, cross-file versions, type and scoring rules. Blocks the build on errors. |
-| `npm run verify-refs` | Fetches every DOI from Crossref and compares title, year, journal, first author, volume and pages → `reports/reference-verification.md`. Behind an HTTPS proxy, run it with `NODE_USE_ENV_PROXY=1`. |
-| `npm run simulate` | Monte-Carlo check: can each type be recovered from synthetic respondents (confusion matrix)? Do the validity rules catch random, straight-lining and speeding responders? → `reports/simulation-report.md` |
-| `npm run analyze -- <folder>` | Item analysis on pilot research exports: Cronbach's α, alpha-if-deleted, corrected item-total r, floor/ceiling, dimension inter-correlations, type × self-reported diagnosis → `reports/item-analysis.md` |
-| `npm run docs` | Regenerates `docs/generated/` (evidence matrix and bibliography) from the YAML. CI fails if it's stale. |
-| `npm test` | Unit tests for the scoring engine. |
-| `npm run build` | validate → type-check → production build (`dist/`). |
+| `npm run validate` | Checks the guideline rules: coverage, pole balance, wording, evidence levels, citation integrity, all 16 codes mapped exactly once, families and versions. Blocks the build on errors. |
+| `npm run verify-refs` | Checks every DOI against Crossref → `reports/reference-verification.md`. Behind an HTTPS proxy, run it with `NODE_USE_ENV_PROXY=1`. |
+| `npm run simulate` | Code recovery, **retest stability of the code**, and validity-rule checks on synthetic respondents → `reports/simulation-report.md` |
+| `npm run analyze -- <folder>` | Pilot item analysis (α, item-total r, inter-correlations, type distribution, scores by self-reported neurodivergence) → `reports/item-analysis.md` |
+| `npm run docs` | Regenerates `docs/generated/`; CI fails if it's stale. |
+| `npm test` | 22 unit tests for the scoring engine. |
+| `npm run build` | validate → type-check → production build. |
 
-Current results (v0.1.0): 0 validator errors and 0 warnings, 67/67 DOIs verified, 96 % simulated type recovery, 17/17 tests passing.
+**Current results:** 0 validator errors and 0 warnings · 55/55 DOIs verified · 96 % simulated code recovery · retest: 47 % same full code overall, 79 % when no angle is balanced, 81-85 % same letter per angle · 22/22 tests passing.
 
 ## Project layout
 
 ```
 content/            ← the test (YAML, versioned): test-set, type-set, scoring, references
-docs/               ← the three documents + generated evidence matrix and bibliography
+docs/               ← the three documents + generated evidence matrix & bibliography
 src/engine/         ← pure TypeScript scoring engine (shared by the app and scripts)
-src/app/            ← React frontend (pages, charts, mascots, type card)
+src/app/            ← React frontend (pages, angle bars, sensory map, mascots, type card)
 scripts/            ← validate, verify-refs, simulate, analyze, build-docs
 reports/            ← generated verification and simulation reports
 research/responses/ ← put pilot exports here (git-ignored; never commit)
@@ -89,17 +108,19 @@ research/responses/ ← put pilot exports here (git-ignored; never commit)
 
 ## Deployment
 
-`.github/workflows/deploy.yml` builds and publishes to **GitHub Pages** on every push to `main` when the repository is public. Private repositories need a paid GitHub plan for Pages. Enable it under *Settings → Pages → Source: GitHub Actions*. `.github/workflows/ci.yml` runs validate, tests, simulation, the docs-freshness check and the build on every push and PR.
+Every push to `main` runs CI (validate, tests, simulation, docs freshness, build) and deploys to GitHub Pages.
 
 ## Roadmap to a trustworthy v1
 
 See [guidelines §9](docs/01-question-bank-design-guidelines.md#9-validation-roadmap):
 
-1. Expert content review (I-CVI ≥ .78)
+1. Expert content review
 2. Cognitive interviews
-3. Pilot, n ≥ 300 (α/ω ≥ .70, factor structure)
-4. Convergent validity with ASRS, AQ-10, ARHQ, ADC, SPQ
-5. Known-groups / ROC and test-retest
-6. Data-driven types (latent profile analysis) and norms
+3. Pilot, n ≥ 300 (α/ω ≥ .70, 7-factor structure, independent axes)
+4. Convergent validity (HSPS, AASP, BSSS, ECS, IUS-12, MCTQ, MAIA, MWQ)
+5. Test-retest (≥ 80 % same letter per axis)
+6. Norms and type base-rates
 
 Ethics approval is required before collecting participant data.
+
+<sub>v0.1.0 (a neurodivergent-condition screener with 10 prototype types) is preserved in git history.</sub>

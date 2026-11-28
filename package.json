@@ -1,9 +1,9 @@
 {
   "name": "neurodiversity-test",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "description": "Frontend for a neurodiversity trait-profile test, driven by a versioned question bank, type set and scoring mechanism.",
+  "description": "MBTI-style sensitivity type test: 4 angles, 16 types, sensory map and ideal surroundings, driven by a versioned, evidence-cited question bank, type set and scoring mechanism.",
   "scripts": {
     "dev": "vite",
     "build": "npm run validate && tsc --noEmit && vite build",

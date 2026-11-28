@@ -5,12 +5,26 @@ import typeSet from '../../content/type-set.yaml?raw';
 import scoring from '../../content/scoring.yaml?raw';
 import references from '../../content/references.yaml?raw';
 import { parseContent } from '../engine';
-import type { Dimension, Item, Reference, TypeDef } from '../engine';
+import type { Dimension, Family, Item, Reference, TypeDef } from '../engine';
 
 export const content = parseContent({ testSet, typeSet, scoring, references });
 
 export const dimById = new Map<string, Dimension>(content.testSet.dimensions.map((d) => [d.id, d]));
 export const typeById = new Map<string, TypeDef>(content.typeSet.types.map((t) => [t.id, t]));
+export const familyById = new Map<string, Family>(content.typeSet.families.map((f) => [f.id, f]));
 export const itemById = new Map<string, Item>(content.testSet.items.map((i) => [i.id, i]));
 export const refByKey = new Map<string, Reference>(content.references.references.map((r) => [r.key, r]));
-export const checkIds = new Set(content.testSet.attention_checks.map((c) => c.id));
+
+export const axisIds = content.scoring.type_code.axes;
+export const axes = axisIds.map((id) => dimById.get(id)!);
+export const extraAngles = content.testSet.dimensions.filter((d) => d.role === 'angle');
+
+export const mascotFor = (t: TypeDef) => t.mascot ?? familyById.get(t.family)?.mascot ?? 'turtle';
+
+/** Letter of each axis in a type code, with the pole it stands for. */
+export function lettersOf(t: TypeDef) {
+  return axes.map((dim, i) => {
+    const poleIndex = dim.poles.findIndex((p) => p.letter === t.code[i]) as 0 | 1;
+    return { dim, poleIndex, pole: dim.poles[poleIndex] };
+  });
+}

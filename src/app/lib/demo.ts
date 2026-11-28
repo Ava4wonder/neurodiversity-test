@@ -1,15 +1,24 @@
-import { activeItems, buildQuestionOrder, formatOf, prototypeTargets } from '../../engine';
+import { activeItems, buildQuestionOrder, formatOf, itemDimensions } from '../../engine';
 import { gaussian, mulberry32 } from '../../engine/rng';
-import { content, typeById } from '../content';
+import { axes, content, typeById } from '../content';
 import { emptySession, type SessionState } from '../state';
 
-/** Synthetic respondent generated from a type prototype (for demos and the Lab). */
-export function demoSession(typeId: string, seed = 7): SessionState {
-  const rand = mulberry32(seed);
+/** Latent angle positions (0-100 toward the first pole) for a type, plus random extra angles. */
+export function latentForType(typeId: string, rand: () => number): Record<string, number> {
   const type = typeById.get(typeId)!;
   const latent: Record<string, number> = {};
-  if (type.prototype) prototypeTargets(content, type).forEach((t) => (latent[t.dimensionId] = Math.max(0, Math.min(100, t.target + gaussian(rand) * 6))));
-  else content.testSet.dimensions.forEach((d, i) => (latent[d.id] = i % 3 === 0 ? 80 : 25));
+  content.testSet.dimensions.forEach((d) => (latent[d.id] = 25 + rand() * 50));
+  axes.forEach((dim, i) => {
+    const toward = dim.poles[0].letter === type.code[i] ? 1 : -1;
+    latent[dim.id] = 50 + toward * (18 + rand() * 25);
+  });
+  return latent;
+}
+
+/** Synthetic respondent (for demos and the Lab). */
+export function demoSession(typeId: string, seed = 7): SessionState {
+  const rand = mulberry32(seed);
+  const latent = latentForType(typeId, rand);
   const responses: Record<string, number> = {};
   const timings: Record<string, number> = {};
   for (const item of activeItems(content)) {
@@ -18,13 +27,13 @@ export function demoSession(typeId: string, seed = 7): SessionState {
       let best = 0;
       let bestD = Infinity;
       item.options!.forEach((o, idx) => {
-        const d = Object.entries(o.scores).reduce((s, [dim, v]) => s + (v - (latent[dim] ?? 30) / 25) ** 2, 0);
+        const d = itemDimensions(item).reduce((s, dim) => s + (o.scores[dim] - (latent[dim] ?? 50) / 25) ** 2, 0);
         if (d < bestD) [best, bestD] = [idx, d];
       });
       responses[item.id] = best;
       continue;
     }
-    const l = item.dimension ? latent[item.dimension] : 30 + rand() * 50;
+    const l = item.dimension ? latent[item.dimension] : 20 + rand() * 60;
     const k = Math.max(0, Math.min(4, Math.round(l / 25 + gaussian(rand) * 0.5)));
     responses[item.id] = item.keyed === 'reverse' ? 4 - k : k;
   }

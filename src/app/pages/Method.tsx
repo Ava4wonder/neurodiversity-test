@@ -1,5 +1,5 @@
 import { activeItems, formatOf, itemDimensions, itemWeight } from '../../engine';
-import { content, dimById, refByKey } from '../content';
+import { content, dimById, familyById, mascotFor, refByKey } from '../content';
 import { Cite, EvidenceBadge } from '../components/Citations';
 import { Mascot } from '../components/Mascot';
 import { formatReference, refLink } from '../lib/format';
@@ -7,13 +7,13 @@ import { formatReference, refLink } from '../lib/format';
 export function Method() {
   const { testSet, typeSet, scoring, references } = content;
   const items = activeItems(content);
-  const cls = scoring.classification;
+  const cfg = scoring.type_code;
   const counts = { established: 0, emerging: 0, exploratory: 0 } as Record<string, number>;
   items.forEach((i) => counts[i.evidence.level]++);
   const files = [
     { file: 'docs/01-question-bank-design-guidelines.md', role: 'Question Bank Design Guidelines', version: testSet.meta.guidelines_version, status: 'draft' },
-    { file: 'content/test-set.yaml', role: 'Test Set (dimensions, items, tasks)', version: testSet.meta.version, status: testSet.meta.status },
-    { file: 'content/type-set.yaml', role: 'Type Set (prototypes, texts)', version: typeSet.meta.version, status: typeSet.meta.status },
+    { file: 'content/test-set.yaml', role: 'Test Set (angles, items, task)', version: testSet.meta.version, status: testSet.meta.status },
+    { file: 'content/type-set.yaml', role: 'Type Set (16 codes, families, texts)', version: typeSet.meta.version, status: typeSet.meta.status },
     { file: 'content/scoring.yaml', role: 'Scoring Mechanism (parameters)', version: scoring.meta.version, status: scoring.meta.status },
     { file: 'content/references.yaml', role: 'Evidence base (bibliography)', version: references.meta.version, status: `${references.references.length} refs` },
   ];
@@ -63,7 +63,7 @@ export function Method() {
             <code>npm run verify-refs</code> checks every DOI against Crossref.
           </li>
           <li>
-            <code>npm run simulate</code> checks that types are separable and validity rules catch careless responding.
+            <code>npm run simulate</code> checks code recovery, retest stability of the code, and that validity rules catch careless responding.
           </li>
           <li>Expert review (content validity), cognitive interviews, then pilot data collection via research exports.</li>
           <li>
@@ -73,22 +73,22 @@ export function Method() {
       </div>
 
       <div className="card">
-        <h2>Dimensions</h2>
+        <h2>Angles</h2>
+        <p className="small muted">Every angle is bipolar; scores run 0-100 toward the first pole. The four axes form the type code; three extra angles are shown alongside it.</p>
         <div className="grid-3">
           {testSet.dimensions.map((d) => (
             <div key={d.id} style={{ border: '1px solid var(--line)', borderRadius: 12, padding: 14 }}>
               <div className="row" style={{ justifyContent: 'space-between' }}>
                 <b>{d.name}</b>
-                <span className="chip">{d.id}</span>
+                <span className="chip">{d.role === 'axis' ? `axis · ${d.poles[0].letter}/${d.poles[1].letter}` : 'extra angle'}</span>
+              </div>
+              <div className="small" style={{ margin: '6px 0' }}>
+                <b>{d.poles[0].name}</b> ↔ <b>{d.poles[1].name}</b>
               </div>
               <p className="small muted" style={{ margin: '6px 0' }}>
                 {d.construct}
               </p>
-              <div className="tiny">
-                <b>High:</b> {d.high_pole}
-                <br />
-                <b>Low:</b> {d.low_pole}
-              </div>
+              {d.channels && <div className="tiny">Channels: {d.channels.map((c) => c.name).join(', ')}</div>}
               <div className="tiny" style={{ marginTop: 6 }}>
                 <Cite refs={d.refs} />
               </div>
@@ -106,7 +106,7 @@ export function Method() {
             .join(', ')}
           ). All wording is original; sources support the construct, not the exact phrasing.
         </p>
-        {[...testSet.dimensions.map((d) => ({ id: d.id, label: `${d.name} (${d.id})` })), { id: '_desc', label: 'Descriptive only (not scored)' }].map((g) => {
+        {[...testSet.dimensions.map((d) => ({ id: d.id, label: `${d.name}: ${d.poles[0].name} ↔ ${d.poles[1].name}` })), { id: '_desc', label: 'Descriptive only (not scored)' }].map((g) => {
           const groupItems = items.filter((i) =>
             g.id === '_desc' ? itemDimensions(i).length === 0 : (i.dimension ?? itemDimensions(i)[0]) === g.id,
           );
@@ -135,8 +135,9 @@ export function Method() {
                           {i.text}
                           <div className="tiny muted">
                             {i.facet}
-                            {i.keyed === 'reverse' ? ' · reverse-keyed' : ''}
-                            {itemDimensions(i).length > 1 ? ` · feeds ${itemDimensions(i).map((d) => dimById.get(d)?.id).join(', ')}` : ''}
+                            {i.dimension && i.keyed ? ` · points toward ${dimById.get(i.dimension)!.poles[i.keyed === 'reverse' ? 1 : 0].name}` : ''}
+                            {i.channel ? ` · ${i.channel}` : ''}
+                            {itemDimensions(i).length > 1 ? ` · feeds ${itemDimensions(i).join(', ')}` : ''}
                           </div>
                         </td>
                         <td>{formatOf(i)}</td>
@@ -160,17 +161,17 @@ export function Method() {
       <div className="card">
         <h2>Type set</h2>
         <p className="small muted">
-          Levels: high = {cls.levels.high}, moderate = {cls.levels.moderate}, low = {cls.levels.low}. Dimensions not listed are expected at "{typeSet.meta.default_level}"
-          with peripheral weight.
+          Code order: {cfg.axes.map((a) => dimById.get(a)?.name).join(' · ')}. All {typeSet.types.length} letter combinations map to exactly one type. Families
+          follow the first two letters.
         </p>
         <div className="table-wrap">
           <table className="data">
             <thead>
               <tr>
                 <th />
+                <th>Code</th>
                 <th>Type</th>
-                <th>Core (weight {cls.core_weight})</th>
-                <th>Expected (weight {cls.peripheral_weight})</th>
+                <th>Family</th>
                 <th>Sources</th>
               </tr>
             </thead>
@@ -179,27 +180,17 @@ export function Method() {
                 <tr key={t.id}>
                   <td style={{ width: 44 }}>
                     <div style={{ background: t.palette.background, borderRadius: 10, width: 40, height: 40, display: 'grid', placeItems: 'center' }}>
-                      <Mascot mascot={t.mascot} palette={t.palette} size={36} />
+                      <Mascot mascot={mascotFor(t)} palette={t.palette} size={36} />
                     </div>
                   </td>
                   <td>
+                    <b>{t.code}</b>
+                  </td>
+                  <td>
                     <b>{t.name}</b>
-                    <div className="tiny muted">{t.associated_with}</div>
+                    <div className="tiny muted">{t.tagline}</div>
                   </td>
-                  <td className="small">
-                    {t.prototype
-                      ? Object.entries(t.prototype.core)
-                          .map(([d, l]) => `${d} ${l}`)
-                          .join(', ')
-                      : 'fallback, no prototype'}
-                  </td>
-                  <td className="small">
-                    {t.prototype && Object.keys(t.prototype.expected ?? {}).length
-                      ? Object.entries(t.prototype.expected)
-                          .map(([d, l]) => `${d} ${l}`)
-                          .join(', ')
-                      : '–'}
-                  </td>
+                  <td className="small">{familyById.get(t.family)?.name}</td>
                   <td>
                     <Cite refs={t.refs} />
                   </td>
@@ -214,35 +205,29 @@ export function Method() {
         <h2>Scoring mechanism</h2>
         <div className="grid-2 small">
           <div>
-            <h3>1. Items → dimension score</h3>
+            <h3>1. Items → angle score</h3>
             <p>
-              Reverse-keyed answers are flipped (keyed = 4 − answer). Choice items give a keyed value per dimension. The dimension score is 100 × the
-              evidence-weighted mean of keyed answers ÷ 4. At least {scoring.dimension_scoring.min_answered_ratio * 100}% of scored items must be answered.
+              Each answer is keyed toward an angle's first pole (reverse items flipped: keyed = 4 − answer; choice options carry their own keyed values).
+              The angle score is 100 × the evidence-weighted mean of keyed answers ÷ 4, from 0 (second pole) to 100 (first pole). At least{' '}
+              {scoring.dimension_scoring.min_answered_ratio * 100}% of the scored items must be answered. Senses also gets channel sub-scores.
             </p>
             <h3>2. Reaction task (optional)</h3>
             <p>
               {scoring.task_integration.contributions.map((c) => `${c.metric} → ${c.dimension} (weight ${c.weight}, mapped ${c.from[0]}–${c.from[1]} → 0–100)`).join('; ')}.{' '}
               <Cite refs={scoring.task_integration.refs} />
             </p>
-            <h3>3. Bands</h3>
-            <p>
-              {scoring.bands.map((b) => `${b.label} ≥ ${b.min}`).join(' · ')}. "Elevated" signature threshold: {scoring.elevated_threshold}. Norms:{' '}
-              {scoring.norms.status.replace('_', ' ')}.
-            </p>
           </div>
           <div>
-            <h3>4. Type classification</h3>
+            <h3>3. Type code</h3>
             <p>
-              Weighted RMS distance to every prototype, fit = 1 − distance/100, probability = softmax(−distance / {cls.temperature}). If the best fit is below{' '}
-              {cls.min_fit} and a dimension is elevated, the result is {cls.fallback.type}. If the top two probabilities differ by less than {cls.blend_margin}, the
-              result is reported as a blend. <Cite refs={cls.refs} />
+              Letter = first pole if score ≥ {cfg.midpoint}. Clarity = distance from the midpoint (0–100): {cfg.clarity_bands.map((b) => `${b.label} ≥ ${b.min}`).join(' · ')}.
+              Angles with clarity &lt; {cfg.borderline_clarity} are <i>balanced</i>: shown in lower case, with the neighbour type named. <Cite refs={cfg.refs} />
             </p>
-            <h3>5. Validity</h3>
+            <h3>4. Validity</h3>
             <p>
-              Attention checks (caution at {scoring.validity.attention_checks.caution_if_failed} failed), {scoring.validity.consistency_pairs.pairs.length}{' '}
-              opposite-keyed consistency pairs, straight-lining (run ≥ {scoring.validity.straightlining.max_identical_run} or SD &lt;{' '}
-              {scoring.validity.straightlining.min_response_sd}), and speed (median &lt; {scoring.validity.speed.caution_median_seconds_per_item} s per item).{' '}
-              <Cite refs={scoring.validity.refs} />
+              Attention checks, {scoring.validity.consistency_pairs.pairs.length} opposite-keyed consistency pairs, straight-lining (run ≥{' '}
+              {scoring.validity.straightlining.max_identical_run} or SD &lt; {scoring.validity.straightlining.min_response_sd}), and speed (median &lt;{' '}
+              {scoring.validity.speed.caution_median_seconds_per_item} s per item). <Cite refs={scoring.validity.refs} />
             </p>
           </div>
         </div>

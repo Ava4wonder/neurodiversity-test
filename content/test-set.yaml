@@ -1,61 +1,68 @@
 # =============================================================================
-#  TEST SET: dimensions, items, attention checks and behavioural tasks
+#  TEST SET: angles (dimensions), items, attention checks, optional task
 # =============================================================================
 #  Single source of truth for WHAT is asked. The frontend reads this file at
-#  build time. Scripts in /scripts validate it against the rules in
+#  build time; `npm run validate` checks it against
 #  docs/01-question-bank-design-guidelines.md.
 #
-#  Rules of thumb (the full rules are in the guidelines doc):
-#   - Item IDs never change and are never reused. Retire an item with
-#     `status: retired`; don't delete it.
-#   - Any change to item text, keying or dimension needs a version bump and
-#     a changelog entry.
-#   - `keyed: reverse` means agreeing shows LESS of the dimension.
-#   - Every item carries `evidence` (level + refs into content/references.yaml).
-#     The level sets the scoring weight (scoring.yaml -> evidence_weights).
-#     `exploratory` items are collected and shown but not scored.
+#  Model (v0.2): every dimension is BIPOLAR, an "angle" with two poles.
+#   - Scores run 0-100 toward the FIRST pole (50 = midpoint).
+#   - `role: axis` dimensions form the 4-letter type code (scoring.yaml).
+#   - `role: angle` dimensions are shown alongside the code.
+#   - `keyed: forward` = agreeing (or a higher value on a bipolar item) moves
+#     the person toward the FIRST pole; `reverse` toward the second.
+#   - Every item carries `evidence` (level + refs into references.yaml). The
+#     level sets its weight (scoring.yaml). Exploratory items are not scored.
+#   - Item IDs are never reused; retire with `status: retired`.
 # =============================================================================
 
 meta:
-  id: nd-trait-profile
-  title: Neurodiversity Trait Profile
-  version: 0.1.0
+  id: sensitivity-type-profile
+  title: Sensitivity Type Profile
+  subtitle: For minds that feel a little different
+  version: 0.2.0
   status: draft            # draft -> pilot -> validated
   language: en
   min_age: 16
-  estimated_minutes: 12
-  guidelines_version: 0.1.0
+  estimated_minutes: 9
+  guidelines_version: 0.2.0
   changelog:
+    - version: 0.2.0
+      date: 2026-11-28
+      summary: >
+        Re-framed from a neurodivergent-condition screener to a sensitivity
+        profile for the general population, especially people who feel "a bit
+        different" without meeting diagnostic criteria. Replaced the 9
+        condition-derived dimensions with 7 bipolar angles: 4 axes forming an
+        MBTI-style code (Senses, Stimulation, People & mood, Change) and 3
+        extra angles (Daily rhythm, Body signals, Focus style). Senses has 5
+        channel sub-scores (sound, light, touch, smell & taste, climate).
+        Humidity is now scored (emerging evidence from thermal-comfort
+        research). Removed reading, number and motor-coordination items (not
+        sensitivities). The Go/No-Go task now feeds Focus style only.
     - version: 0.1.0
       date: 2026-11-27
-      summary: >
-        Initial v0 item pool. Part 1: 9 trait dimensions x 6 items. Part 2:
-        8 everyday-preference items (light, sound, temperature, humidity, food
-        texture, movement, daily rhythm, workspace). Plus 2 attention checks and
-        1 optional Go/No-Go task. Every item has an evidence level and
-        citations. All items are original drafts and have not been through
-        expert review or piloting yet.
+      summary: Initial condition-oriented item pool (superseded; see git history).
 
 presentation:
   items_per_page: 6
-  shuffle_seed: 20261127   # fixed seed so every respondent sees the same order
+  shuffle_seed: 20261128   # fixed seed so every respondent sees the same order
   allow_back: true
   allow_skip_item: false
 
 sections:
   - id: traits
-    title: How you usually think, feel and act
+    title: How you experience the world
     intro: >
       Rate how much you agree with each statement. There are no right or wrong
-      answers. Go with your first instinct.
-    order: interleaved       # interleaved | as_listed
+      answers and no "better" end of any scale. Go with your first instinct.
+    order: interleaved
     attention_checks: true
-  - id: preferences
-    title: Your everyday comfort zone
+  - id: environment
+    title: Your ideal surroundings
     intro: >
-      Now some questions about the environments you feel best in: light,
-      sound, temperature and more. These also feed your "comfort zone" panel
-      in the report.
+      A few quick questions about the environments you feel best in. These
+      feed the "ideal surroundings" part of your report.
     order: as_listed
     attention_checks: false
 
@@ -70,983 +77,971 @@ response_scale:
     - Agree
     - Strongly agree
   instruction: >
-    Think about how you usually are across most of your adult life (or the last
-    6 months if things have changed a lot), not just today.
+    Think about how you usually are, most of the time and across most places,
+    not just how you feel today.
 
 # -----------------------------------------------------------------------------
-#  DIMENSIONS: the traits we measure. High scores = more of the trait.
-#  `associated_with` is for information only. A dimension score is never a
-#  diagnosis.
+#  DIMENSIONS ("angles"). Scores run 0-100 toward the FIRST pole.
 # -----------------------------------------------------------------------------
 dimensions:
-  - id: ATT
-    name: Attention Drift
-    short: How easily attention wanders from what you intend to focus on.
+  # ------------------------------------------------------------- axis 1
+  - id: SNS
+    role: axis
+    name: Senses
+    question: How strongly do sounds, light, textures, smells and temperature register with you?
     construct: >
-      Difficulty sustaining voluntary attention and resisting distraction in
-      everyday tasks, conversations and media.
-    high_pole: Attention drifts easily and often
-    low_pole: Attention stays put with little effort
-    associated_with: [ADHD]
-    refs: [apa2022, kessler2005, seli2015, sedgwick2019]
-    strengths:
-      - Notices new things in the environment quickly
-      - Can switch between ideas rapidly
-    challenges:
-      - Losing the thread in long meetings or lectures
-      - Small mistakes from missed details
+      Sensory threshold: how readily and intensely everyday sensory input is
+      noticed and felt, across hearing, vision, touch, smell/taste and thermal
+      comfort.
+    refs: [aron2012, smolewska2006, brown2001, robertson2013, lionetti2018]
+    poles:
+      - letter: F
+        name: Fine-tuned
+        short: Your senses pick up a lot, and strongly.
+        description: >
+          You notice details others miss: a faint hum, a scratchy label, a
+          change in the air. The world arrives in high resolution, which brings
+          richness, and sometimes too much input.
+        strengths:
+          - Notices subtle details and changes early
+          - Rich appreciation of music, food, nature and texture
+        watch_outs:
+          - Noisy, bright or crowded places can drain you fast
+        tips:
+          - Keep a small comfort kit (earplugs, sunglasses, a soft layer)
+          - Choose seats and times that reduce sensory load
+      - letter: S
+        name: Steady
+        short: Your senses take things in at an even level.
+        description: >
+          Everyday noise, light and textures rarely get in your way. You can
+          focus or relax in most settings, which makes you adaptable in busy or
+          imperfect environments.
+        strengths:
+          - Comfortable in busy, noisy or changing environments
+          - Rarely distracted by physical discomfort
+        watch_outs:
+          - You may miss subtle signals that others pick up
+        tips:
+          - Remember others may find a setting harder than you do
+          - Build in moments to notice details on purpose
+    channels:
+      - id: sound
+        name: Sound
+        icon: sound
+        tips:
+          high: Quiet spaces, noise-cancelling headphones or soft steady background sound
+          low: You can work almost anywhere; busy spaces are fine for you
+      - id: light
+        name: Light
+        icon: light
+        tips:
+          high: Soft, warm, indirect light; avoid flicker and harsh overhead lighting
+          low: Bright spaces suit you; use them for alert, active work
+      - id: touch
+        name: Touch & texture
+        icon: touch
+        tips:
+          high: Soft, tag-free clothing and familiar food textures
+          low: Texture is rarely an issue; you can be flexible
+      - id: smell
+        name: Smell & taste
+        icon: smell
+        tips:
+          high: Fragrance-free spaces, good ventilation, mild flavours when tired
+          low: Strong smells and flavours are fine for you
+      - id: climate
+        name: Temperature & humidity
+        icon: temperature
+        tips:
+          high: Control your own climate (layers, a fan, a dehumidifier); avoid muggy rooms
+          low: You adapt to most temperatures and humidity levels
 
-  - id: IMP
-    name: Restless Energy
-    short: Physical/inner restlessness and acting before thinking.
+  # ------------------------------------------------------------- axis 2
+  - id: STM
+    role: axis
+    name: Stimulation
+    question: Do you seek out intensity and novelty, or prefer a calm, steady pace?
     construct: >
-      Motor and inner restlessness, plus impulsive responding (speaking, deciding
-      or acting before considering consequences).
-    high_pole: Restless, quick to act
-    low_pole: Settled, deliberate
-    associated_with: [ADHD]
-    refs: [apa2022, kessler2005, barkley1997, sedgwick2019]
-    strengths:
-      - Energy and spontaneity
-      - Quick to act in a crisis
-    challenges:
-      - Interrupting or blurting out
-      - Impulse decisions that are regretted later
-
-  - id: EXF
-    name: Executive Load
-    short: How much effort planning, time and organisation take.
-    construct: >
-      Day-to-day executive functioning: time estimation, task initiation,
-      organisation, planning and prospective memory.
-    high_pole: Planning and organising take a lot of effort
-    low_pole: Planning and organising come easily
-    associated_with: [ADHD, Autism, Dyspraxia]
-    refs: [barkley1997, barkley2011, hill2004, kirby2010]
-    strengths:
-      - Works brilliantly under deadline pressure
-      - Often creative when improvising
-    challenges:
-      - Time blindness and running late
-      - Starting tasks; misplacing things
-
+      Stimulation appetite: preference for novel, intense and busy experiences
+      (sensation seeking, boredom proneness) versus calm, low-key, paced input
+      and susceptibility to overstimulation.
+    refs: [hoyle2002, farmer1986, aron2012, brown2001]
+    poles:
+      - letter: V
+        name: Vivid
+        short: You seek intensity, novelty and a full day.
+        description: >
+          You come alive with variety and action. Too little going on feels
+          flat, and you often go looking for new experiences, people and ideas.
+        strengths:
+          - Energy, curiosity and enthusiasm
+          - Thrives in fast-paced, varied settings
+        watch_outs:
+          - Routine or slow periods can feel draining
+        tips:
+          - Add variety to repetitive tasks (music, new places, short sprints)
+          - Plan something to look forward to each week
+      - letter: Q
+        name: Quiet
+        short: You prefer a calm pace and gentle input.
+        description: >
+          You do your best in calm, unhurried settings. Lots happening at once
+          wears you out, and you value time to recharge and process.
+        strengths:
+          - Calm, thoughtful and deliberate
+          - Notices and savours quieter experiences
+        watch_outs:
+          - Packed schedules and busy places drain you quickly
+        tips:
+          - Protect recovery time after busy days
+          - Leave gaps between appointments
+  # ------------------------------------------------------------- axis 3
   - id: SOC
-    name: Social Decoding
-    short: How much conscious effort reading unspoken social cues takes.
+    role: axis
+    name: People & mood
+    question: How much do other people's moods and the atmosphere around you affect you?
     construct: >
-      Effort needed to read implicit social communication (tone, sarcasm,
-      facial expression, unwritten rules), including scripting and directness.
-    high_pole: Social cues need conscious decoding
-    low_pole: Social cues are read intuitively
-    associated_with: [Autism]
-    refs: [apa2022, baroncohen2001, milton2012, hull2019, russell2019]
-    strengths:
-      - Direct, honest communication
-      - Loyal and not swayed by social pressure
-    challenges:
-      - Misreading sarcasm or hints
-      - Social situations are tiring
+      Emotional attunement: sensitivity to others' emotions, social atmosphere
+      and subtle interpersonal cues (emotional contagion, ease of excitation),
+      versus emotional independence from the surroundings.
+    refs: [doherty1997, aron2012, smolewska2006]
+    poles:
+      - letter: A
+        name: Attuned
+        short: You pick up and absorb the moods around you.
+        description: >
+          You sense the atmosphere quickly and feel other people's emotions
+          almost as your own. This makes you empathetic and perceptive, and
+          sometimes carries other people's stress home with you.
+        strengths:
+          - Reads people and atmospheres quickly
+          - Empathetic and supportive
+        watch_outs:
+          - Can absorb other people's stress and conflict
+        tips:
+          - Have a "switch-off" ritual after emotionally heavy days
+          - Notice which feelings are yours and which you picked up
+      - letter: B
+        name: Buffered
+        short: Your mood stays your own, whatever the room feels like.
+        description: >
+          You stay steady when others are upset and get over tension quickly.
+          People often lean on your calm, though you may sometimes miss
+          unspoken feelings.
+        strengths:
+          - Steady under emotional pressure
+          - Recovers quickly from criticism and conflict
+        watch_outs:
+          - May miss what others aren't saying out loud
+        tips:
+          - Check in with people directly instead of relying on cues
+          - Your calm is a resource; share it during tense moments
+  # ------------------------------------------------------------- axis 4
+  - id: CHG
+    role: axis
+    name: Change
+    question: Do you thrive on routine and predictability, or on change and spontaneity?
+    construct: >
+      Sensitivity to change and uncertainty: preference for routines, advance
+      information and stable environments (routine seeking, intolerance of
+      uncertainty), versus comfort with spontaneity and the unexpected.
+    refs: [oreg2003, carleton2007]
+    poles:
+      - letter: R
+        name: Rooted
+        short: You thrive on routine and knowing what's next.
+        description: >
+          Predictability gives you energy and focus. Familiar routines,
+          places and plans let you do your best, and sudden changes take extra
+          effort to absorb.
+        strengths:
+          - Reliable, consistent and well-prepared
+          - Builds routines that support wellbeing
+        watch_outs:
+          - Last-minute changes can be unsettling
+        tips:
+          - Ask for agendas or plans in advance
+          - Keep a few anchor routines, even during busy or changing times
+      - letter: O
+        name: Open
+        short: You're at ease with change and the unexpected.
+        description: >
+          You adapt quickly and enjoy spontaneity. New places, plans and
+          people feel more like opportunities than disruptions.
+        strengths:
+          - Adaptable and flexible
+          - Comfortable with uncertainty and improvisation
+        watch_outs:
+          - Routine-heavy settings may feel confining
+        tips:
+          - Use light structure (a short list) so important things still get done
+          - Leave room in your week for spontaneous plans
 
-  - id: SEN
-    name: Sensory Intensity
-    short: How strongly sound, light, touch and smell register.
+  # ------------------------------------------------------------- extra angles
+  - id: RHY
+    role: angle
+    name: Daily rhythm
+    question: When in the day are you naturally at your best?
     construct: >
-      Heightened responsiveness to sensory input (auditory, visual, tactile,
-      olfactory) and susceptibility to sensory overload.
-    high_pole: Senses turned up high
-    low_pole: Senses at an everyday level
-    associated_with: [Autism, ADHD, Sensory processing differences]
-    refs: [dunn1997, bensasson2009, bijlenga2017, panagiotidi2018, robertson2013]
-    strengths:
-      - Notices subtle details others miss
-      - Rich appreciation of music, texture and colour
-    challenges:
-      - Overload in noisy, bright or crowded places
-      - Physical discomfort from certain fabrics or sounds
-
-  - id: RTN
-    name: Routine & Deep Focus
-    short: Preference for predictability and intense, focused interests.
+      Chronotype: the natural timing of sleep, alertness and energy across the
+      day, from early (morning) to late (evening) types.
+    refs: [roenneberg2003, adan2012]
+    poles:
+      - name: Night owl
+        short: Your energy peaks later in the day.
+        description: You naturally wake up and come alive later, and do your best thinking in the evening.
+        strengths: [Productive and creative in the evening]
+        watch_outs: [Early starts can feel like jet lag]
+        tips: [Schedule demanding work for your peak hours where you can]
+      - name: Early bird
+        short: Your energy peaks early in the day.
+        description: You wake easily and do your best work in the morning.
+        strengths: [Fresh and focused in the morning]
+        watch_outs: [Late events can drain you quickly]
+        tips: [Put your most important task first thing]
+  - id: BOD
+    role: angle
+    name: Body signals
+    question: How closely do you notice signals from inside your body?
     construct: >
-      Preference for sameness and predictability, discomfort with unexpected
-      change, and intense, focused interests or detail-oriented perception.
-    high_pole: Loves predictability and deep dives
-    low_pole: Enjoys variety and spontaneity
-    associated_with: [Autism]
-    refs: [apa2022, baroncohen2001, russell2019]
-    strengths:
-      - Deep expertise in areas of interest
-      - Consistency and reliability
-    challenges:
-      - Sudden changes of plan are stressful
-      - Hard to switch away from an interest
-
-  - id: LIT
-    name: Word Decoding
-    short: How much effort reading and spelling take.
+      Interoceptive awareness (self-reported): noticing internal signals such
+      as hunger, thirst, tiredness, heartbeat, breathing and mild discomfort.
+    refs: [mehling2012, garfinkel2015]
+    poles:
+      - name: Body-tuned
+        short: You notice body signals early.
+        description: You pick up hunger, tiredness and small discomforts early, which helps you look after yourself, and can sometimes make you very aware of minor sensations.
+        strengths: [Notices needs before they become urgent]
+        watch_outs: [Minor sensations can grab attention]
+        tips: [Use early signals as cues for breaks and snacks]
+      - name: Body-quiet
+        short: Body signals stay in the background.
+        description: You often notice hunger or tiredness only once they're strong, especially when busy.
+        strengths: [Can stay absorbed in tasks for long stretches]
+        watch_outs: [Can run on empty without noticing]
+        tips: [Set reminders for water, food and breaks]
+  - id: FOC
+    role: angle
+    name: Focus style
+    question: Does your attention like to roam, or settle in deep?
     construct: >
-      Phonological and orthographic processing in everyday reading and
-      spelling: speed, accuracy, letter/word confusions and decoding new words.
-    high_pole: Reading and spelling take extra effort
-    low_pole: Reading and spelling are automatic
-    associated_with: [Dyslexia]
-    refs: [apa2022, vellutino2004, peterson2012, lefly2000, taylor2022]
-    strengths:
-      - Big-picture and narrative thinking
-      - Strong verbal reasoning and storytelling
-    challenges:
-      - Slow reading speed
-      - Spelling, even of familiar words
-
-  - id: NUM
-    name: Number Sense
-    short: How much effort numbers, quantities and arithmetic take.
-    construct: >
-      Everyday numerical processing: mental arithmetic, magnitude comparison,
-      quantity estimation, digit sequencing and number-fact retrieval.
-    high_pole: Numbers take extra effort
-    low_pole: Numbers feel intuitive
-    associated_with: [Dyscalculia]
-    refs: [apa2022, butterworth2005, butterworth2011]
-    strengths:
-      - Often builds practical workarounds and strategies
-      - Persistence from finding alternative routes
-    challenges:
-      - Mental arithmetic and handling money
-      - Reading clocks, timetables and numbers in sequence
-
-  - id: MOT
-    name: Motor Coordination
-    short: How much effort movement and fine motor tasks take.
-    construct: >
-      Gross and fine motor coordination in daily life: balance, spatial body
-      awareness, handwriting and learning new motor skills.
-    high_pole: Coordination takes extra effort
-    low_pole: Coordination is automatic
-    associated_with: [Dyspraxia / DCD]
-    refs: [apa2022, blank2019, kirby2010]
-    strengths:
-      - Often builds creative workarounds
-      - Persistence from finding alternative routes
-    challenges:
-      - Bumping into or dropping things
-      - Handwriting and fiddly tasks
+      Attentional style: tendency for attention to roam (mind-wandering,
+      switching, movement while thinking) versus to settle into deep,
+      sustained, reflective focus.
+    refs: [mrazek2013, seli2015, aron2012]
+    poles:
+      - name: Roaming focus
+        short: Your attention moves freely between thoughts and tasks.
+        description: Your mind makes quick leaps and links. Variety and movement help you think, and long single-task stretches are harder.
+        strengths: [Quick associations and idea generation]
+        watch_outs: [Long, dull tasks are hard to stick with]
+        tips: [Work in short sprints; move while you think]
+      - name: Deep focus
+        short: Your attention settles in and stays.
+        description: You like to go deep on one thing at a time and think things through before acting.
+        strengths: [Sustained focus and careful thinking]
+        watch_outs: [Interruptions are costly for you]
+        tips: [Block uninterrupted time for important work]
 
 # -----------------------------------------------------------------------------
-#  ITEMS: one statement per item. See guidelines section 4 for writing rules.
-#  rationale: why this item measures the construct (traceability)
-#  facet:     the sub-aspect of the dimension covered (content coverage)
+#  ITEMS
 # -----------------------------------------------------------------------------
 items:
-  # ---- ATT: Attention Drift -------------------------------------------------
-  - id: ATT-01
+  # ---- SNS: Senses (F = forward, S = reverse) --------------------------------
+  - id: SNS-01
     section: traits
-    dimension: ATT
-    text: My mind wanders off during conversations, even when I want to listen.
+    dimension: SNS
+    channel: sound
     keyed: forward
-    facet: sustained auditory attention
+    text: I notice quiet background sounds, like a humming fridge or ticking clock, that others don't seem to hear.
+    facet: auditory threshold
     evidence:
       level: established
-      refs: [apa2022, seli2015, kessler2005]
-      basis: "DSM-5-TR ADHD A1(c): seems not to listen when spoken to; mind-wandering linked to ADHD symptoms"
-    rationale: Mind-wandering during social listening; everyday sustained-attention lapse.
+      refs: [weinstein1978, smolewska2006, robertson2013]
+      basis: "Noise sensitivity is a stable individual difference (Weinstein scale); low sensory threshold is a validated component of sensitivity"
+    rationale: Everyday noticing of faint sounds, worded at a non-clinical level.
     status: draft
-  - id: ATT-02
+  - id: SNS-02
     section: traits
-    dimension: ATT
-    text: I make careless mistakes because I miss small details in instructions.
-    keyed: forward
-    facet: attention to detail
-    evidence:
-      level: established
-      refs: [apa2022, kessler2005]
-      basis: "DSM-5-TR ADHD A1(a): careless mistakes, overlooks details"
-    rationale: Lapses that produce detail errors; behavioural consequence of inattention.
-    status: draft
-  - id: ATT-03
-    section: traits
-    dimension: ATT
-    text: I lose the thread of a film or show because my thoughts drift elsewhere.
-    keyed: forward
-    facet: sustained attention (passive)
-    evidence:
-      level: established
-      refs: [apa2022, seli2015]
-      basis: "DSM-5-TR ADHD A1(b): difficulty sustaining attention, including in leisure activities"
-    rationale: Attention drift without task demands; avoids reading to prevent overlap with LIT.
-    status: draft
-  - id: ATT-04
-    section: traits
-    dimension: ATT
-    text: Movements or conversations nearby easily pull my focus away from a task.
-    keyed: forward
-    facet: distractibility
-    evidence:
-      level: established
-      refs: [apa2022, kessler2005]
-      basis: "DSM-5-TR ADHD A1(h): easily distracted by extraneous stimuli"
-    rationale: External distractibility; worded around focus (not discomfort) to separate from SEN.
-    status: draft
-  - id: ATT-05
-    section: traits
-    dimension: ATT
-    text: I can keep my attention on a dull task until it is finished.
+    dimension: SNS
+    channel: sound
     keyed: reverse
-    facet: sustained attention (effortful)
+    text: I can work or relax with chatter or traffic noise around me.
+    facet: auditory tolerance
     evidence:
       level: established
-      refs: [apa2022, kessler2005]
-      basis: "DSM-5-TR ADHD A1(b)/(f): sustaining effort on tasks that need sustained mental effort"
-    rationale: Reverse-keyed counterpart for sustained effortful attention.
+      refs: [weinstein1978]
+      basis: "Reverse pole of noise sensitivity (tolerance of everyday noise)"
+    rationale: Steady-pole counterpart; paired with SNS-01 for the consistency check.
     status: draft
-  - id: ATT-06
+  - id: SNS-03
     section: traits
-    dimension: ATT
-    text: I find it easy to stay focused during long meetings or lectures.
+    dimension: SNS
+    channel: light
+    keyed: forward
+    text: Bright or flickering light quickly makes me want to look away.
+    facet: visual discomfort
+    evidence:
+      level: established
+      refs: [conlon1999, smolewska2006]
+      basis: "Visual discomfort from bright or flickering light varies between people (Visual Discomfort Scale)"
+    rationale: Visual threshold in everyday terms.
+    status: draft
+  - id: SNS-04
+    section: traits
+    dimension: SNS
+    channel: light
     keyed: reverse
-    facet: sustained auditory attention
+    text: I feel comfortable in brightly lit places, like shops or open-plan offices.
+    facet: visual tolerance
     evidence:
       level: established
-      refs: [apa2022, kessler2005]
-      basis: "DSM-5-TR ADHD A1(b): sustaining attention during lectures, conversations or lengthy reading"
-    rationale: Reverse-keyed; paired with ATT-01 for the consistency check.
+      refs: [conlon1999]
+      basis: "Reverse pole of visual discomfort"
+    rationale: Steady-pole counterpart for light.
     status: draft
-
-  # ---- IMP: Restless Energy -------------------------------------------------
-  - id: IMP-01
+  - id: SNS-05
     section: traits
-    dimension: IMP
-    text: I feel restless inside when I have to sit still for a long time.
+    dimension: SNS
+    channel: touch
     keyed: forward
-    facet: inner restlessness
+    text: I notice the feel of fabrics, labels or seams on my skin throughout the day.
+    facet: tactile threshold
     evidence:
       level: established
-      refs: [apa2022, kessler2005]
-      basis: "DSM-5-TR ADHD A2(c): in adults may be limited to feeling restless"
-    rationale: Adult hyperactivity often shows as inner restlessness, not overt movement.
+      refs: [brown2001, robertson2013, tavassoli2014]
+      basis: "Tactile sensitivity is part of validated adult sensory questionnaires used in the general population"
+    rationale: Persistent tactile noticing; examples illustrate one behaviour.
     status: draft
-  - id: IMP-02
+  - id: SNS-06
     section: traits
-    dimension: IMP
-    text: I answer questions before the other person has finished asking them.
-    keyed: forward
-    facet: verbal impulsivity
+    dimension: SNS
+    channel: touch
+    keyed: reverse
+    text: I can wear almost any fabric comfortably.
+    facet: tactile tolerance
     evidence:
       level: established
-      refs: [apa2022, kessler2005]
-      basis: "DSM-5-TR ADHD A2(g): blurts out an answer before a question has been completed"
-    rationale: Blurting out answers; observable impulsive responding.
+      refs: [brown2001]
+      basis: "Reverse pole of tactile sensitivity"
+    rationale: Steady-pole counterpart; paired with SNS-05 for the consistency check.
     status: draft
-  - id: IMP-03
+  - id: SNS-07
     section: traits
-    dimension: IMP
-    text: I buy things on impulse and regret it later.
+    dimension: SNS
+    channel: touch
     keyed: forward
-    facet: decisional impulsivity
+    text: The texture of food matters a lot to me, sometimes more than the taste.
+    facet: oral-tactile sensitivity
     evidence:
       level: emerging
-      refs: [barkley1997]
-      basis: "Impulsive decision-making follows from the behavioural-inhibition model of ADHD; not a DSM criterion, so weighted as emerging"
-    rationale: Impulsive decision-making with negative consequence.
+      refs: [robertson2013, cermak2010]
+      basis: "Texture-driven food preferences are linked to sensory sensitivity, but mostly studied in clinical groups"
+    rationale: Everyday expression of oral-tactile sensitivity.
     status: draft
-  - id: IMP-04
+  - id: SNS-08
     section: traits
-    dimension: IMP
-    text: I fidget with my hands or feet when I am supposed to be still.
+    dimension: SNS
+    channel: smell
     keyed: forward
-    facet: motor restlessness
+    text: I pick up smells, like perfume or cooking, before other people notice them.
+    facet: olfactory threshold
     evidence:
-      level: established
-      refs: [apa2022, kessler2005]
-      basis: "DSM-5-TR ADHD A2(a): fidgets with or taps hands or feet"
-    rationale: Overt motor restlessness.
+      level: emerging
+      refs: [robertson2013, tavassoli2014]
+      basis: "Olfactory sensitivity is included in adult sensory questionnaires; findings on smell are more mixed than for sound or touch"
+    rationale: Detection threshold for smell.
     status: draft
-  - id: IMP-05
+  - id: SNS-09
     section: traits
-    dimension: IMP
-    text: I find it easy to wait my turn, for example in a queue.
+    dimension: SNS
+    channel: smell
     keyed: reverse
-    facet: waiting / delay tolerance
+    text: I'm comfortable around strong smells, like perfume or cleaning products.
+    facet: olfactory tolerance
     evidence:
-      level: established
-      refs: [apa2022, kessler2005]
-      basis: "DSM-5-TR ADHD A2(h): difficulty waiting their turn"
-    rationale: Reverse-keyed delay tolerance.
+      level: emerging
+      refs: [robertson2013]
+      basis: "Reverse pole of olfactory sensitivity"
+    rationale: Steady-pole counterpart for smell.
     status: draft
-  - id: IMP-06
+  - id: SNS-10
     section: traits
-    dimension: IMP
-    text: I usually think through the consequences before I act.
-    keyed: reverse
-    facet: reflective control
+    dimension: SNS
+    channel: climate
+    keyed: forward
+    text: I notice small changes in room temperature sooner than the people around me.
+    facet: thermal sensitivity
     evidence:
-      level: established
-      refs: [apa2022, barkley1997]
-      basis: "Behavioural inhibition as the core of ADHD impulsivity (DSM-5-TR A2; Barkley 1997)"
-    rationale: Reverse-keyed reflective responding.
+      level: emerging
+      refs: [wang2018]
+      basis: "Individual differences in thermal comfort and sensitivity are well documented in building science; self-report items are not yet validated"
+    rationale: Thermal threshold in everyday terms.
+    status: draft
+  - id: SNS-11
+    section: traits
+    dimension: SNS
+    channel: climate
+    keyed: reverse
+    text: I feel comfortable across a wide range of temperatures.
+    facet: thermal tolerance
+    evidence:
+      level: emerging
+      refs: [wang2018]
+      basis: "Reverse pole of thermal sensitivity"
+    rationale: Steady-pole counterpart for climate.
+    status: draft
+  - id: SNS-12
+    section: traits
+    dimension: SNS
+    channel: climate
+    keyed: forward
+    text: Humid, muggy air makes me noticeably uncomfortable.
+    facet: humidity sensitivity
+    evidence:
+      level: emerging
+      refs: [fanger1970, wang2018]
+      basis: "Humidity is a classic thermal-comfort factor and thermal comfort differs between individuals; humidity sensitivity itself is little studied"
+    rationale: Requested climate facet; scored at emerging weight until pilot data confirms it.
     status: draft
 
-  # ---- EXF: Executive Load --------------------------------------------------
-  - id: EXF-01
+  # ---- STM: Stimulation (V = forward, Q = reverse) ---------------------------
+  - id: STM-01
     section: traits
-    dimension: EXF
-    text: I underestimate how long tasks will take and end up running late.
+    dimension: STM
     keyed: forward
-    facet: time management
+    text: I get restless when my day has too little going on.
+    facet: boredom susceptibility
     evidence:
       level: established
-      refs: [apa2022, noreika2013, barkley1997]
-      basis: "DSM-5-TR ADHD A1(e) lists poor time management; timing differences shown in neurocognitive studies"
-    rationale: Time-estimation difficulties ("time blindness").
+      refs: [farmer1986, hoyle2002]
+      basis: "Boredom proneness and boredom susceptibility are validated individual differences"
+    rationale: Under-stimulation as the Vivid pole's everyday signature.
     status: draft
-  - id: EXF-02
+  - id: STM-02
     section: traits
-    dimension: EXF
-    text: I put off starting important tasks, even when I want to start early.
+    dimension: STM
     keyed: forward
-    facet: task initiation
+    text: I love trying new and intense experiences, like unusual food, travel or loud concerts.
+    facet: experience seeking
     evidence:
       level: established
-      refs: [apa2022, niermann2014]
-      basis: "DSM-5-TR ADHD A1(f): avoids or delays tasks needing sustained effort; procrastination linked to inattention"
-    rationale: Initiation difficulty that goes against the person's intention (not low motivation).
+      refs: [hoyle2002]
+      basis: "Experience seeking is a facet of the Brief Sensation Seeking Scale"
+    rationale: Novelty and intensity seeking; examples illustrate one behaviour.
     status: draft
-  - id: EXF-03
+  - id: STM-03
     section: traits
-    dimension: EXF
-    text: I misplace everyday items such as my keys, phone or wallet.
+    dimension: STM
     keyed: forward
-    facet: organisation of belongings
+    text: I enjoy busy places with lots going on, like markets or festivals.
+    facet: busy-environment seeking
     evidence:
       level: established
-      refs: [apa2022, kessler2005]
-      basis: "DSM-5-TR ADHD A1(g): loses things such as keys, wallet or phone"
-    rationale: Everyday organisation and working-memory lapse; examples illustrate one behaviour.
+      refs: [brown2001, hoyle2002]
+      basis: "Sensation seeking pattern of the Adult Sensory Profile; sensation seeking"
+    rationale: Seeking high-input environments.
     status: draft
-  - id: EXF-04
+  - id: STM-04
     section: traits
-    dimension: EXF
-    text: Breaking a big project into smaller steps feels overwhelming to me.
+    dimension: STM
     keyed: forward
-    facet: planning
+    text: Background music or noise helps me concentrate.
+    facet: stimulation for focus
     evidence:
-      level: established
-      refs: [apa2022, barkley2011]
-      basis: "DSM-5-TR ADHD A1(e): difficulty organising tasks; BDEFS self-organisation facet"
-    rationale: Planning and task decomposition.
+      level: emerging
+      refs: [soderlund2007, sikstrom2007]
+      basis: "Moderate background noise can improve performance in people who seek stimulation (moderate brain arousal model); shown mainly in ADHD samples"
+    rationale: Stimulation used to regulate focus.
     status: draft
-  - id: EXF-05
+  - id: STM-05
     section: traits
-    dimension: EXF
-    text: I keep my belongings and paperwork well organised without much effort.
+    dimension: STM
     keyed: reverse
-    facet: organisation of belongings
+    text: Too many things happening at once quickly wear me out.
+    facet: overstimulation
     evidence:
       level: established
-      refs: [apa2022, barkley2011]
-      basis: "DSM-5-TR ADHD A1(e): keeping materials and belongings in order"
-    rationale: Reverse-keyed organisation.
+      refs: [aron2012, smolewska2006]
+      basis: "Ease of excitation / overstimulation is a validated component of sensitivity"
+    rationale: Quiet-pole core experience.
     status: draft
-  - id: EXF-06
+  - id: STM-06
     section: traits
-    dimension: EXF
-    text: I remember appointments and deadlines without needing reminders.
+    dimension: STM
     keyed: reverse
-    facet: prospective memory
+    text: After a busy day, I need quiet time on my own to recharge.
+    facet: recovery need
     evidence:
       level: established
-      refs: [apa2022, barkley2011]
-      basis: "DSM-5-TR ADHD A1(i): forgetful in daily activities, e.g. keeping appointments"
-    rationale: Reverse-keyed prospective memory.
+      refs: [aron2012]
+      basis: "Need to withdraw and recover after stimulation is characteristic of high sensitivity"
+    rationale: Recovery after stimulation.
+    status: draft
+  - id: STM-07
+    section: traits
+    dimension: STM
+    keyed: reverse
+    text: I prefer a slow, steady pace to a fast, packed schedule.
+    facet: pace preference
+    evidence:
+      level: emerging
+      refs: [hoyle2002]
+      basis: "Low sensation seeking; pace preference is not a validated facet on its own"
+    rationale: Everyday pacing preference; paired with STM-01 conceptually.
+    status: draft
+  - id: STM-08
+    section: traits
+    format: bipolar
+    dimension: STM
+    keyed: reverse           # right pole (calm) = Quiet
+    text: On a free evening, I'd usually rather have…
+    poles: [A lively night out, A calm evening in]
+    facet: leisure preference
+    evidence:
+      level: emerging
+      refs: [hoyle2002]
+      basis: "Forced-choice leisure preference reflects stimulation seeking"
+    rationale: MBTI-style either/or item for the Stimulation axis.
     status: draft
 
-  # ---- SOC: Social Decoding -------------------------------------------------
+  # ---- SOC: People & mood (A = forward, B = reverse) -------------------------
   - id: SOC-01
     section: traits
     dimension: SOC
-    text: I find it hard to tell when someone is joking or being sarcastic.
     keyed: forward
-    facet: non-literal language
+    text: I quickly pick up on the mood of a room when I walk in.
+    facet: atmosphere sensing
     evidence:
       level: established
-      refs: [apa2022, happe1994, baroncohen2001]
-      basis: "DSM-5-TR autism A1/A2; difficulty with non-literal language such as sarcasm (Strange Stories)"
-    rationale: Understanding non-literal/pragmatic language.
+      refs: [aron2012, doherty1997]
+      basis: "Awareness of subtleties and emotional contagion are validated individual differences"
+    rationale: Sensing atmosphere.
     status: draft
   - id: SOC-02
     section: traits
     dimension: SOC
-    text: Small talk feels like hard work, even with friendly people.
     keyed: forward
-    facet: reciprocal conversation
+    text: Other people's moods rub off on me, even when I'd rather they didn't.
+    facet: emotional contagion
     evidence:
       level: established
-      refs: [apa2022, baroncohen2001]
-      basis: "DSM-5-TR autism A1: differences in back-and-forth conversation; AQ social skill subscale"
-    rationale: Effort of unstructured social exchange; "friendly people" reduces social-anxiety confound.
+      refs: [doherty1997]
+      basis: "Emotional Contagion Scale construct"
+    rationale: Absorbing others' emotions; paired with SOC-08 for the consistency check.
     status: draft
   - id: SOC-03
     section: traits
     dimension: SOC
-    text: People have told me I seem blunt when I was simply being honest.
     keyed: forward
-    facet: communication style
+    text: Tension between other people stays with me long after it's over.
+    facet: lingering reactivity
     evidence:
       level: emerging
-      refs: [apa2022, russell2019, milton2012]
-      basis: "DSM-5-TR autism A3 (adjusting behaviour to social context); directness and honesty reported as autistic traits"
-    rationale: Direct communication style as perceived by others.
+      refs: [smolewska2006]
+      basis: "Ease of excitation component of sensitivity"
+    rationale: Duration of emotional impact.
     status: draft
   - id: SOC-04
     section: traits
     dimension: SOC
-    text: I plan or rehearse what to say before ordinary social situations.
     keyed: forward
-    facet: scripting / camouflaging
+    text: I notice small changes in someone's tone or expression that others miss.
+    facet: subtle cues
     evidence:
-      level: emerging
-      refs: [hull2019, lai2017]
-      basis: "Scripting and rehearsal are camouflaging strategies measured by the CAT-Q"
-    rationale: Conscious scripting, a common camouflaging strategy (helps detect masked profiles).
+      level: established
+      refs: [aron2012]
+      basis: "Sensitivity to subtle interpersonal cues is part of sensory-processing sensitivity"
+    rationale: Perceiving subtle social signals.
     status: draft
   - id: SOC-05
     section: traits
     dimension: SOC
-    text: I can usually tell how someone feels from their face or tone of voice.
     keyed: reverse
-    facet: emotion recognition
+    text: I stay calm and clear-headed when people around me are upset.
+    facet: emotional steadiness
     evidence:
-      level: established
-      refs: [apa2022, uljarevic2013]
-      basis: "DSM-5-TR autism A2 (non-verbal communication); meta-analytic evidence for emotion-recognition differences"
-    rationale: Reverse-keyed intuitive emotion reading.
+      level: emerging
+      refs: [doherty1997]
+      basis: "Low emotional contagion"
+    rationale: Buffered-pole core experience.
     status: draft
   - id: SOC-06
     section: traits
     dimension: SOC
-    text: I quickly pick up the unwritten rules when I join a new group.
     keyed: reverse
-    facet: implicit social rules
-    evidence:
-      level: established
-      refs: [apa2022, baroncohen2001]
-      basis: "DSM-5-TR autism A3: understanding relationships and implicit social rules"
-    rationale: Reverse-keyed implicit social learning.
-    status: draft
-
-  # ---- SEN: Sensory Intensity -----------------------------------------------
-  - id: SEN-01
-    section: traits
-    dimension: SEN
-    text: Some everyday sounds, like chewing or a ticking clock, feel almost painful to me.
-    keyed: forward
-    facet: auditory sensitivity
-    evidence:
-      level: established
-      refs: [apa2022, williams2021, robertson2013]
-      basis: "DSM-5-TR autism B4: adverse response to specific sounds; meta-analysis of decreased sound tolerance"
-    rationale: Auditory over-responsivity / misophonia-like reactions.
-    status: draft
-  - id: SEN-02
-    section: traits
-    dimension: SEN
-    text: Clothing labels, seams or certain fabrics bother me so much that I avoid them.
-    keyed: forward
-    facet: tactile sensitivity
-    evidence:
-      level: established
-      refs: [apa2022, cascio2008, tavassoli2014]
-      basis: "DSM-5-TR autism B4: adverse response to specific textures; heightened tactile sensitivity"
-    rationale: Tactile over-responsivity with behavioural avoidance.
-    status: draft
-  - id: SEN-03
-    section: traits
-    dimension: SEN
-    text: Bright or flickering lights quickly wear me out.
-    keyed: forward
-    facet: visual sensitivity
-    evidence:
-      level: established
-      refs: [simmons2009, kooij2014, robertson2013]
-      basis: "Visual hypersensitivity in autism and self-reported photophobia in adult ADHD"
-    rationale: Visual over-responsivity.
-    status: draft
-  - id: SEN-04
-    section: traits
-    dimension: SEN
-    text: In busy places like supermarkets, all the noise, light and movement overwhelms me.
-    keyed: forward
-    facet: multisensory overload
-    evidence:
-      level: established
-      refs: [bensasson2009, bijlenga2017, brown2002]
-      basis: "Sensory over-responsivity elevated in autism (meta-analysis) and adult ADHD; AASP sensation avoiding"
-    rationale: Multisensory overload in a common setting; lists sources of one experience (overload).
-    status: draft
-  - id: SEN-05
-    section: traits
-    dimension: SEN
-    text: Strong smells rarely bother me.
-    keyed: reverse
-    facet: olfactory sensitivity
+    text: I get over criticism quickly.
+    facet: recovery from criticism
     evidence:
       level: emerging
-      refs: [robertson2013, tavassoli2014]
-      basis: "Olfactory hypersensitivity is included in adult sensory questionnaires, but group evidence is mixed"
-    rationale: Reverse-keyed olfactory sensitivity.
+      refs: [smolewska2006]
+      basis: "Low ease of excitation"
+    rationale: Recovery from interpersonal stress.
     status: draft
-  - id: SEN-06
+  - id: SOC-07
     section: traits
-    dimension: SEN
-    text: I cope with sudden loud noises as easily as most people do.
+    dimension: SOC
     keyed: reverse
-    facet: auditory sensitivity
-    evidence:
-      level: established
-      refs: [apa2022, williams2021]
-      basis: "DSM-5-TR autism B4: adverse response to sounds; hyperacusis prevalence meta-analysis"
-    rationale: Reverse-keyed; paired with SEN-01 for the consistency check.
-    status: draft
-
-  # ---- RTN: Routine & Deep Focus --------------------------------------------
-  - id: RTN-01
-    section: traits
-    dimension: RTN
-    text: I feel uneasy when my plans for the day change at short notice.
-    keyed: forward
-    facet: insistence on sameness
-    evidence:
-      level: established
-      refs: [apa2022, baroncohen2001]
-      basis: "DSM-5-TR autism B2: distress at small changes"
-    rationale: Distress at unexpected change.
-    status: draft
-  - id: RTN-02
-    section: traits
-    dimension: RTN
-    text: I have intense interests that I could think or talk about for hours.
-    keyed: forward
-    facet: focused interests
-    evidence:
-      level: established
-      refs: [apa2022, russell2019]
-      basis: "DSM-5-TR autism B3: restricted interests that are abnormal in intensity or focus"
-    rationale: Intensity of circumscribed interests.
-    status: draft
-  - id: RTN-03
-    section: traits
-    dimension: RTN
-    text: I notice small details or patterns that other people tend to miss.
-    keyed: forward
-    facet: detail-focused perception
+    text: I can easily switch off from other people's problems at the end of the day.
+    facet: emotional boundaries
     evidence:
       level: emerging
-      refs: [baroncohen2001]
-      basis: "AQ attention-to-detail subscale; less specific to autism than other subscales"
-    rationale: Local/detail-focused processing.
+      refs: [doherty1997]
+      basis: "Low emotional contagion; boundary-keeping"
+    rationale: Separation of own and others' emotions.
     status: draft
-  - id: RTN-04
+  - id: SOC-08
     section: traits
-    dimension: RTN
-    text: I prefer to do everyday things in exactly the same way each time.
-    keyed: forward
-    facet: routines
+    dimension: SOC
+    keyed: reverse
+    text: My mood stays fairly steady, whatever the atmosphere around me.
+    facet: mood independence
     evidence:
       level: established
-      refs: [apa2022]
-      basis: "DSM-5-TR autism B2: inflexible adherence to routines"
-    rationale: Preference for fixed routines.
+      refs: [doherty1997]
+      basis: "Reverse pole of emotional contagion"
+    rationale: Paired with SOC-02 for the consistency check.
     status: draft
-  - id: RTN-05
+
+  # ---- CHG: Change (R = forward, O = reverse) --------------------------------
+  - id: CHG-01
     section: traits
-    dimension: RTN
+    dimension: CHG
+    keyed: forward
+    text: I feel unsettled when my plans change at the last minute.
+    facet: reaction to imposed change
+    evidence:
+      level: established
+      refs: [oreg2003, carleton2007]
+      basis: "Emotional reaction to imposed change (Resistance to Change Scale); intolerance of uncertainty"
+    rationale: Core Rooted experience; paired with CHG-05 for the consistency check.
+    status: draft
+  - id: CHG-02
+    section: traits
+    dimension: CHG
+    keyed: forward
+    text: Before going somewhere new, I like to know exactly what to expect.
+    facet: need for predictability
+    evidence:
+      level: established
+      refs: [carleton2007]
+      basis: "Prospective intolerance of uncertainty"
+    rationale: Desire for advance information.
+    status: draft
+  - id: CHG-03
+    section: traits
+    dimension: CHG
+    keyed: forward
+    text: I like my workspace or room arranged the same way every day.
+    facet: environmental sameness
+    evidence:
+      level: emerging
+      refs: [oreg2003]
+      basis: "Routine seeking; environmental sameness is not a separate validated facet"
+    rationale: Environmental routine.
+    status: draft
+  - id: CHG-04
+    section: traits
+    dimension: CHG
+    keyed: forward
+    text: I enjoy familiar routines, like taking the same route or going to the same café.
+    facet: routine seeking
+    evidence:
+      level: established
+      refs: [oreg2003]
+      basis: "Routine seeking dimension of the Resistance to Change Scale"
+    rationale: Everyday routine preference.
+    status: draft
+  - id: CHG-05
+    section: traits
+    dimension: CHG
+    keyed: reverse
     text: I enjoy spontaneous changes of plan.
+    facet: spontaneity
+    evidence:
+      level: established
+      refs: [oreg2003]
+      basis: "Reverse pole of reaction to imposed change"
+    rationale: Open-pole core experience.
+    status: draft
+  - id: CHG-06
+    section: traits
+    dimension: CHG
     keyed: reverse
-    facet: insistence on sameness
-    evidence:
-      level: established
-      refs: [apa2022]
-      basis: "DSM-5-TR autism B2: insistence on sameness, difficulty with transitions"
-    rationale: Reverse-keyed; paired with RTN-01 for the consistency check.
-    status: draft
-  - id: RTN-06
-    section: traits
-    dimension: RTN
-    text: I like trying a new route, restaurant or method just for variety.
-    keyed: reverse
-    facet: novelty preference
-    evidence:
-      level: established
-      refs: [apa2022]
-      basis: "DSM-5-TR autism B2: need to take the same route or eat the same food every day"
-    rationale: Reverse-keyed preference for variety; examples illustrate one behaviour.
-    status: draft
-
-  # ---- LIT: Word Decoding ---------------------------------------------------
-  - id: LIT-01
-    section: traits
-    dimension: LIT
-    text: Reading takes me noticeably longer than it takes most people.
-    keyed: forward
-    facet: reading fluency
-    evidence:
-      level: established
-      refs: [apa2022, peterson2012, lefly2000]
-      basis: "DSM-5-TR specific learning disorder A1: slow, effortful word reading; persists in adults"
-    rationale: Self-perceived reading speed relative to peers.
-    status: draft
-  - id: LIT-02
-    section: traits
-    dimension: LIT
-    text: Spelling is hard for me, even with words I use often.
-    keyed: forward
-    facet: spelling
-    evidence:
-      level: established
-      refs: [apa2022, peterson2012, lefly2000]
-      basis: "DSM-5-TR specific learning disorder A3: difficulties with spelling"
-    rationale: Orthographic memory for familiar words.
-    status: draft
-  - id: LIT-03
-    section: traits
-    dimension: LIT
-    text: I mix up similar-looking letters or words, like b/d or "was"/"saw".
-    keyed: forward
-    facet: letter/word confusion
+    text: I settle into new places and new groups quickly.
+    facet: adaptation to novelty
     evidence:
       level: emerging
-      refs: [vellutino2004]
-      basis: "Letter and word confusions are commonly reported, but reversal errors are not specific to dyslexia, so weighted as emerging"
-    rationale: Visual-orthographic confusions; examples illustrate one behaviour.
+      refs: [oreg2003]
+      basis: "Low resistance to change; adaptation to new settings"
+    rationale: Adapting to new environments.
     status: draft
-  - id: LIT-04
+  - id: CHG-07
     section: traits
-    dimension: LIT
-    text: I stumble over words when I read aloud.
-    keyed: forward
-    facet: oral reading
-    evidence:
-      level: established
-      refs: [apa2022, lefly2000]
-      basis: "DSM-5-TR specific learning disorder A1: inaccurate word reading (oral reading)"
-    rationale: Decoding accuracy under oral reading.
-    status: draft
-  - id: LIT-05
-    section: traits
-    dimension: LIT
-    text: I can easily sound out long, unfamiliar words.
+    dimension: CHG
     keyed: reverse
-    facet: phonological decoding
+    text: I'm comfortable leaving some things open and deciding as I go.
+    facet: tolerance of uncertainty
     evidence:
       level: established
-      refs: [vellutino2004, peterson2012]
-      basis: "Phonological decoding of unfamiliar words is the core deficit in dyslexia"
-    rationale: Reverse-keyed decoding of unfamiliar words (pseudo-word decoding analogue).
+      refs: [carleton2007]
+      basis: "Reverse pole of intolerance of uncertainty"
+    rationale: Comfort with open-ended plans.
     status: draft
-  - id: LIT-06
+  - id: CHG-08
     section: traits
-    dimension: LIT
-    text: I can quickly skim a page and pick out the key words.
-    keyed: reverse
-    facet: reading efficiency
-    evidence:
-      level: emerging
-      refs: [peterson2012]
-      basis: "Reading efficiency; skimming draws on fluency but also on strategy, so weighted as emerging"
-    rationale: Reverse-keyed reading efficiency.
-    status: draft
-
-  # ---- NUM: Number Sense ----------------------------------------------------
-  - id: NUM-01
-    section: traits
-    dimension: NUM
-    text: Mental arithmetic, such as working out change, is slow or stressful for me.
-    keyed: forward
-    facet: mental arithmetic
-    evidence:
-      level: established
-      refs: [apa2022, butterworth2011]
-      basis: "DSM-5-TR specific learning disorder A5: number facts and calculation"
-    rationale: Everyday calculation fluency.
-    status: draft
-  - id: NUM-02
-    section: traits
-    dimension: NUM
-    text: I find it hard to judge how many things are in a small group at a glance.
-    keyed: forward
-    facet: subitising / estimation
-    evidence:
-      level: emerging
-      refs: [schleifer2011, piazza2010]
-      basis: "Slower subitising and impaired number acuity in dyscalculia (lab evidence; self-report not yet validated)"
-    rationale: Quick quantity perception; core number-sense deficit marker.
-    status: draft
-  - id: NUM-03
-    section: traits
-    dimension: NUM
-    text: I swap or reverse digits when copying numbers like phone numbers or codes.
-    keyed: forward
-    facet: digit sequencing
-    evidence:
-      level: exploratory
-      refs: []
-      basis: "Digit transposition is often reported by adults with dyscalculia, but no peer-reviewed evidence was found. Collected for pilot analysis and not scored"
-    rationale: Digit transposition errors.
-    status: draft
-  - id: NUM-04
-    section: traits
-    dimension: NUM
-    text: Reading analogue clocks or timetables is harder for me than for most people.
-    keyed: forward
-    facet: applied numeracy
-    evidence:
-      level: emerging
-      refs: [apa2022, butterworth2005]
-      basis: "Applied numeracy (time, schedules) depends on number sense; DSM-5-TR A5/A6"
-    rationale: Applied numerical reading in daily life.
-    status: draft
-  - id: NUM-05
-    section: traits
-    dimension: NUM
-    text: I can easily compare two prices to see which is the better deal.
-    keyed: reverse
-    facet: magnitude comparison
-    evidence:
-      level: established
-      refs: [piazza2010, butterworth2011]
-      basis: "Magnitude comparison is a core marker of dyscalculia"
-    rationale: Reverse-keyed magnitude comparison.
-    status: draft
-  - id: NUM-06
-    section: traits
-    dimension: NUM
-    text: I remember number facts, such as times tables, without effort.
-    keyed: reverse
-    facet: arithmetic fact retrieval
-    evidence:
-      level: established
-      refs: [apa2022, butterworth2011]
-      basis: "DSM-5-TR specific learning disorder A5: difficulty mastering number facts"
-    rationale: Reverse-keyed number-fact retrieval.
-    status: draft
-
-  # ---- MOT: Motor Coordination ----------------------------------------------
-  - id: MOT-01
-    section: traits
-    dimension: MOT
-    text: I bump into things or drop things more often than other people do.
-    keyed: forward
-    facet: gross motor / spatial
-    evidence:
-      level: established
-      refs: [apa2022, kirby2010]
-      basis: "DSM-5-TR DCD A: clumsiness, e.g. dropping or bumping into objects"
-    rationale: Everyday clumsiness; paired with MOT-05 for the consistency check.
-    status: draft
-  - id: MOT-02
-    section: traits
-    dimension: MOT
-    text: Handwriting is tiring for me, or others find it hard to read.
-    keyed: forward
-    facet: handwriting
-    evidence:
-      level: established
-      refs: [apa2022, kirby2010, blank2019]
-      basis: "DSM-5-TR DCD A: slow or inaccurate handwriting"
-    rationale: Graphomotor difficulty (effort or legibility are two signs of one difficulty).
-    status: draft
-  - id: MOT-03
-    section: traits
-    dimension: MOT
-    text: Learning a new physical skill, like a sport or dance, takes me longer than others.
-    keyed: forward
-    facet: motor learning
-    evidence:
-      level: established
-      refs: [apa2022, blank2019]
-      basis: "DSM-5-TR DCD A: acquisition of coordinated motor skills (e.g. sports) below expected"
-    rationale: Motor skill acquisition.
-    status: draft
-  - id: MOT-04
-    section: traits
-    dimension: MOT
-    text: Fiddly tasks like tying laces, doing up buttons or using scissors are awkward for me.
-    keyed: forward
-    facet: fine motor
-    evidence:
-      level: established
-      refs: [apa2022, kirby2010]
-      basis: "DSM-5-TR DCD A: fine motor tasks such as using scissors or cutlery"
-    rationale: Fine motor dexterity; examples illustrate one behaviour.
-    status: draft
-  - id: MOT-05
-    section: traits
-    dimension: MOT
-    text: I would describe myself as physically well coordinated.
-    keyed: reverse
-    facet: global self-rating
-    evidence:
-      level: established
-      refs: [kirby2010, blank2019]
-      basis: "Global coordination self-rating (ADC checklist)"
-    rationale: Reverse-keyed global coordination.
-    status: draft
-  - id: MOT-06
-    section: traits
-    dimension: MOT
-    text: I can catch a ball thrown to me without much difficulty.
-    keyed: reverse
-    facet: eye-hand coordination
-    evidence:
-      level: established
-      refs: [apa2022, kirby2010]
-      basis: "DSM-5-TR DCD A: catching an object"
-    rationale: Reverse-keyed eye-hand coordination.
-    status: draft
-
-  # ===========================================================================
-  #  PART 2: EVERYDAY PREFERENCES ("comfort zone")
-  #  Formats: likert | bipolar (two labelled poles, 0..4) | choice (options)
-  #  choice items: each option gives a keyed value (0..4) per dimension.
-  #  Items without a dimension are descriptive only (shown in the report).
-  # ===========================================================================
-  - id: PRF-01
-    section: preferences
     format: bipolar
-    topic: light
-    icon: light
-    dimension: SEN
-    keyed: reverse           # preferring dimmer light -> higher SEN
-    text: When you can choose, what kind of lighting do you prefer for everyday tasks?
-    poles: [Much dimmer than most people like, Much brighter than most people like]
-    facet: visual sensitivity (preference)
+    dimension: CHG
+    keyed: forward           # left pole (clear plan) = Rooted
+    text: On holiday, I'd rather…
+    poles: [Have a clear plan for each day, Decide what to do each morning]
+    facet: planning preference
     evidence:
       level: emerging
-      refs: [kooij2014, simmons2009, bijlenga2017]
-      basis: "Photophobia is common in adult ADHD and visual hypersensitivity in autism; a preference for dim light is an everyday expression of this"
-    rationale: Lighting preference as a low-threat, everyday proxy for visual sensitivity.
+      refs: [oreg2003]
+      basis: "Forced-choice planning preference reflects routine seeking"
+    rationale: MBTI-style either/or item for the Change axis.
     status: draft
 
-  - id: PRF-02
-    section: preferences
-    format: choice
-    topic: sound
-    icon: sound
-    text: Which sound environment helps you concentrate best?
-    options:
-      - label: Complete silence. Most sounds distract or bother me
-        scores: { SEN: 4, ATT: 1 }
-      - label: Quiet, with only soft background sounds
-        scores: { SEN: 1, ATT: 1 }
-      - label: Steady background noise or music (café hum, white noise)
-        scores: { SEN: 1, ATT: 3 }
-      - label: Lively sound. The more going on, the better I focus
-        scores: { SEN: 0, ATT: 4 }
-      - label: It makes no real difference to me
-        scores: { SEN: 0, ATT: 0 }
-    facet: auditory sensitivity / stimulation seeking
+  # ---- RHY: Daily rhythm (Night owl = forward) -------------------------------
+  - id: RHY-01
+    section: traits
+    format: bipolar
+    dimension: RHY
+    keyed: forward           # right pole (late) = Night owl
+    text: When do you naturally feel most alert and productive?
+    poles: [Early in the morning, Late in the evening or at night]
+    facet: peak alertness
     evidence:
-      level: emerging
-      refs: [williams2021, soderlund2007, sikstrom2007]
-      basis: "Decreased sound tolerance is common in autism; background noise can improve performance in ADHD (moderate brain arousal model)"
-    rationale: One question separates two documented patterns, needing silence (sensory) and seeking background stimulation (attention).
+      level: established
+      refs: [adan2012, roenneberg2003]
+      basis: "Time of peak alertness is a core chronotype indicator"
+    rationale: Direct chronotype question.
     status: draft
-
-  - id: PRF-03
-    section: preferences
-    format: likert
-    topic: temperature
-    icon: temperature
-    dimension: SEN
+  - id: RHY-02
+    section: traits
+    dimension: RHY
     keyed: forward
-    text: Small temperature changes, like a slightly warm room or a cool draught, bother me more than they seem to bother others.
-    facet: thermal sensitivity
+    text: If I had no fixed schedule, I'd naturally go to bed well after midnight.
+    facet: free-day sleep timing
+    evidence:
+      level: established
+      refs: [roenneberg2003]
+      basis: "Sleep timing on free days (Munich Chronotype Questionnaire concept)"
+    rationale: Natural sleep timing.
+    status: draft
+  - id: RHY-03
+    section: traits
+    dimension: RHY
+    keyed: reverse
+    text: I wake up easily and feel fresh early in the morning.
+    facet: morning alertness
+    evidence:
+      level: established
+      refs: [adan2012]
+      basis: "Morning alertness distinguishes morning types"
+    rationale: Early-bird counterpart.
+    status: draft
+  - id: RHY-04
+    section: traits
+    dimension: RHY
+    keyed: forward
+    text: On free days, I sleep in much later than on work or school days.
+    facet: social jet lag
+    evidence:
+      level: established
+      refs: [roenneberg2003]
+      basis: "Difference between free-day and work-day sleep timing (social jet lag) indicates later chronotypes"
+    rationale: Behavioural chronotype marker.
+    status: draft
+
+  # ---- BOD: Body signals (Body-tuned = forward) ------------------------------
+  - id: BOD-01
+    section: traits
+    dimension: BOD
+    keyed: forward
+    text: I notice hunger, thirst or tiredness early, before it gets strong.
+    facet: noticing
+    evidence:
+      level: established
+      refs: [mehling2012]
+      basis: "Noticing scale of the MAIA"
+    rationale: Early awareness of internal states; examples illustrate one behaviour.
+    status: draft
+  - id: BOD-02
+    section: traits
+    dimension: BOD
+    keyed: forward
+    text: I'm aware of my heartbeat or breathing even when I'm resting.
+    facet: cardiorespiratory awareness
+    evidence:
+      level: established
+      refs: [mehling2012, garfinkel2015]
+      basis: "Self-reported interoceptive sensibility"
+    rationale: Awareness of internal rhythms.
+    status: draft
+  - id: BOD-03
+    section: traits
+    dimension: BOD
+    keyed: forward
+    text: Small physical discomforts, like a slight headache, catch my attention quickly.
+    facet: discomfort awareness
     evidence:
       level: emerging
-      refs: [cascio2008, apa2022]
-      basis: "Heightened thermal-pain sensitivity in autistic adults; DSM-5-TR autism B4 names temperature among sensory reactivity examples"
-    rationale: Temperature reactivity is part of everyday sensory experience but not covered by the trait items.
+      refs: [mehling2012]
+      basis: "Noticing of uncomfortable body sensations (MAIA)"
+    rationale: Attention to mild discomfort.
     status: draft
-
-  - id: PRF-04
-    section: preferences
-    format: likert
-    topic: humidity
-    icon: humidity
-    text: Humid, muggy air makes me noticeably uncomfortable.
-    facet: humidity comfort
-    evidence:
-      level: exploratory
-      refs: []
-      basis: "No peer-reviewed evidence was found linking humidity preference to a neurodivergent profile. Collected for the comfort-zone panel and future pilot analysis; not scored"
-    rationale: Asked because respondents and clinicians mention it; scoring waits for data.
-    status: draft
-
-  - id: PRF-05
-    section: preferences
-    format: likert
-    topic: food texture
-    icon: food
-    dimension: SEN
-    keyed: forward
-    text: I avoid some foods because of their texture rather than their taste.
-    facet: oral-tactile sensitivity
+  - id: BOD-04
+    section: traits
+    dimension: BOD
+    keyed: reverse
+    text: When I'm busy, I can go for hours before I realise I'm hungry or tired.
+    facet: low noticing when absorbed
     evidence:
       level: emerging
-      refs: [cermak2010, kinnaird2019]
-      basis: "Texture-driven food selectivity linked to sensory sensitivity in autistic children; autistic adults describe sensory reasons for food avoidance"
-    rationale: Food texture is a common everyday expression of tactile sensitivity.
+      refs: [mehling2012]
+      basis: "Reverse pole of noticing"
+    rationale: Body-quiet counterpart.
     status: draft
 
-  - id: PRF-06
-    section: preferences
-    format: likert
-    topic: movement
-    icon: movement
-    dimension: IMP
+  # ---- FOC: Focus style (Roaming = forward) ----------------------------------
+  - id: FOC-01
+    section: traits
+    dimension: FOC
     keyed: forward
-    text: I concentrate better when I can move around, for example pacing or walking while I think.
-    facet: movement for focus
+    text: My mind often wanders to other thoughts while I'm doing something.
+    facet: mind-wandering
+    evidence:
+      level: established
+      refs: [mrazek2013, seli2015]
+      basis: "Trait mind-wandering (Mind-Wandering Questionnaire)"
+    rationale: Spontaneous attentional drift, in non-clinical wording.
+    status: draft
+  - id: FOC-02
+    section: traits
+    dimension: FOC
+    keyed: forward
+    text: I like switching between several tasks or ideas during the day.
+    facet: switching preference
+    evidence:
+      level: emerging
+      refs: [farmer1986]
+      basis: "Preference for attentional variety relates to boredom proneness; not a validated facet on its own"
+    rationale: Preference for varied focus.
+    status: draft
+  - id: FOC-03
+    section: traits
+    dimension: FOC
+    keyed: forward
+    text: I think better when I can move, for example pacing or walking.
+    facet: movement for thinking
     evidence:
       level: emerging
       refs: [sarver2015]
-      basis: "In ADHD, more movement during cognitive tasks is associated with better working-memory performance"
-    rationale: Framed as a preference (helps focus) rather than a problem, to reduce stigma.
+      basis: "Movement during cognitive work is associated with better performance in people with high activity levels (shown in ADHD samples)"
+    rationale: Movement as a focus aid.
     status: draft
-
-  - id: PRF-07
-    section: preferences
-    format: bipolar
-    topic: daily rhythm
-    icon: rhythm
-    text: When do you naturally feel most alert and productive?
-    poles: [Early in the morning, Late in the evening or at night]
-    facet: chronotype
-    evidence:
-      level: emerging
-      refs: [coogan2017]
-      basis: "Evening chronotype is more common in ADHD. Not scored in v0 because no measured dimension covers circadian rhythm; candidate for a future dimension"
-    rationale: Useful for the comfort-zone panel and practical tips; descriptive only.
-    status: draft
-
-  - id: PRF-08
-    section: preferences
-    format: likert
-    topic: workspace
-    icon: workspace
-    dimension: RTN
-    keyed: forward
-    text: I like my workspace or room arranged exactly the same way every day.
-    facet: environmental sameness
+  - id: FOC-04
+    section: traits
+    dimension: FOC
+    keyed: reverse
+    text: I can concentrate on one task for a long time without drifting.
+    facet: sustained focus
     evidence:
       level: established
-      refs: [apa2022]
-      basis: "DSM-5-TR autism B2: insistence on sameness"
-    rationale: Environmental expression of preference for sameness.
+      refs: [mrazek2013]
+      basis: "Reverse pole of trait mind-wandering"
+    rationale: Deep-pole core experience.
+    status: draft
+  - id: FOC-05
+    section: traits
+    dimension: FOC
+    keyed: reverse
+    text: Once I'm absorbed in something, I lose track of time.
+    facet: absorption
+    evidence:
+      level: emerging
+      refs: [ashinoff2021]
+      basis: "Hyperfocus / absorption; evidence base still limited"
+    rationale: Deep absorption.
+    status: draft
+  - id: FOC-06
+    section: traits
+    dimension: FOC
+    keyed: reverse
+    text: I like to think things through thoroughly before I act.
+    facet: depth of processing
+    evidence:
+      level: emerging
+      refs: [aron2012]
+      basis: "Depth of processing component of sensitivity"
+    rationale: Reflective, deep processing.
+    status: draft
+
+  # ===========================================================================
+  #  ENVIRONMENT SECTION ("ideal surroundings")
+  # ===========================================================================
+  - id: ENV-01
+    section: environment
+    format: bipolar
+    topic: light
+    icon: light
+    dimension: SNS
+    channel: light
+    keyed: reverse           # left (dimmer) = Fine-tuned
+    text: When you can choose, what kind of lighting do you prefer for everyday tasks?
+    poles: [Much dimmer than most people like, Much brighter than most people like]
+    facet: lighting preference
+    evidence:
+      level: emerging
+      refs: [conlon1999]
+      basis: "Preference for dimmer light reflects visual discomfort"
+    rationale: Lighting preference as an everyday proxy for visual sensitivity.
+    status: draft
+  - id: ENV-02
+    section: environment
+    format: choice
+    topic: sound
+    icon: sound
+    channel: sound
+    text: Which sound environment helps you concentrate best?
+    options:
+      - label: Complete silence. Most sounds distract or bother me
+        scores: { SNS: 4, STM: 0 }
+      - label: Quiet, with only soft background sounds
+        scores: { SNS: 2, STM: 1 }
+      - label: Steady background noise or music (café hum, white noise)
+        scores: { SNS: 1, STM: 3 }
+      - label: Lively sound. The more going on, the better
+        scores: { SNS: 0, STM: 4 }
+      - label: It makes no real difference to me
+        scores: { SNS: 0, STM: 2 }
+    facet: sound environment
+    evidence:
+      level: emerging
+      refs: [weinstein1978, soderlund2007]
+      basis: "Needing silence reflects noise sensitivity; using background noise to focus reflects stimulation seeking"
+    rationale: One question separates sound sensitivity from stimulation seeking.
+    status: draft
+  - id: ENV-03
+    section: environment
+    format: bipolar
+    topic: temperature
+    icon: temperature
+    text: What room temperature do you feel best in?
+    poles: [Cooler than most people like, Warmer than most people like]
+    facet: preferred temperature
+    evidence:
+      level: emerging
+      refs: [wang2018]
+      basis: "Preferred temperature differs between individuals. This is a direction, not a sensitivity, so it is descriptive only"
+    rationale: Practical setting for the ideal-surroundings panel; not scored.
     status: draft
 
 # -----------------------------------------------------------------------------
-#  ATTENTION CHECKS: not scored. Used by the validity rules in scoring.yaml.
+#  ATTENTION CHECKS (not scored; used by validity rules)
 # -----------------------------------------------------------------------------
 attention_checks:
   - id: CHK-01
@@ -1057,8 +1052,7 @@ attention_checks:
     expected_value: 4
 
 # -----------------------------------------------------------------------------
-#  BEHAVIOURAL TASKS (optional, performance-based)
-#  Task metrics feed dimensions through the weights in scoring.yaml.
+#  OPTIONAL BEHAVIOURAL TASK (feeds Focus style; see scoring.yaml)
 # -----------------------------------------------------------------------------
 tasks:
   - id: GNG
@@ -1066,7 +1060,7 @@ tasks:
     name: Quick Reactions
     status: experimental
     optional: true
-    refs: [wright2014, kofler2013]
+    refs: [kofler2013, wright2014]
     description: >
       Tap (or press Space) as fast as you can when you see the green circle.
       Do NOT respond to the red square. About 90 seconds.
@@ -1076,15 +1070,15 @@ tasks:
       nogo_ratio: 0.25
       stimulus_ms: 600
       response_window_ms: 1000
-      isi_ms: [500, 900]       # random inter-stimulus interval range
-      anticipation_ms: 150     # responses faster than this are anticipations
+      isi_ms: [500, 900]
+      anticipation_ms: 150
       seed: 4242
     metrics:
       - id: commission_rate
-        description: Proportion of no-go trials with a response (impulsive responding).
+        description: Proportion of no-go trials with a response.
       - id: omission_rate
-        description: Proportion of go trials with no response (attention lapses).
+        description: Proportion of go trials with no response.
       - id: rt_mean_ms
         description: Mean reaction time on correct go trials.
       - id: rt_cv
-        description: Reaction time coefficient of variation (SD / mean), an index of attentional consistency.
+        description: Reaction-time coefficient of variation (SD / mean), an index of attentional consistency.

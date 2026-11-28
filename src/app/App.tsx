@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { runScoring } from '../engine';
 import { content } from './content';
 import { GearIcon } from './components/Icons';
 import { load, save } from './lib/storage';
@@ -8,6 +9,7 @@ import { Method } from './pages/Method';
 import { Results } from './pages/Results';
 import { Task } from './pages/Task';
 import { Test } from './pages/Test';
+import { Types } from './pages/Types';
 import { useRoute, useSession } from './state';
 
 type Theme = 'auto' | 'light' | 'dark';
@@ -74,6 +76,10 @@ export function App() {
   }, [prefs]);
 
   const answered = Object.keys(session.responses).length;
+  const myTypeId = useMemo(
+    () => (session.completedAt ? runScoring(content, { responses: session.responses, tasks: session.tasks }).classification.typeId : null),
+    [session.completedAt, session.responses, session.tasks],
+  );
   const hasResults = !!session.completedAt;
   const finishQuestionnaire = () => {
     const task = content.testSet.tasks.find((t) => t.type === 'go_nogo');
@@ -120,6 +126,9 @@ export function App() {
     case '/method':
       page = <Method />;
       break;
+    case '/types':
+      page = <Types myTypeId={myTypeId} />;
+      break;
     case '/lab':
       page = (
         <Lab
@@ -154,6 +163,7 @@ export function App() {
     { to: '/', label: 'Home' },
     { to: '/test', label: 'Test' },
     { to: '/results', label: 'Results' },
+    { to: '/types', label: 'Types' },
     { to: '/method', label: 'Method' },
     { to: '/lab', label: 'Lab' },
   ];
@@ -170,7 +180,7 @@ export function App() {
                 <circle cx="42" cy="24" r="5" fill="white" />
               </svg>
             </span>
-            <span className="brand-text">ND Trait Profile</span>
+            <span className="brand-text">Sensitivity Type</span>
           </a>
           <nav className="nav" aria-label="Main">
             {nav.map((n) => (
@@ -189,7 +199,7 @@ export function App() {
       <footer className="site">
         {content.testSet.meta.title} · test set v{content.testSet.meta.version} · type set v{content.typeSet.meta.version} · scoring v
         {content.scoring.meta.version} · {content.testSet.meta.status}
-        <br />A self-reflection tool, not a diagnostic instrument. Answers stay in your browser.
+        <br />A self-reflection tool for everyday sensitivities, not a diagnosis. Answers stay in your browser.
       </footer>
     </div>
   );

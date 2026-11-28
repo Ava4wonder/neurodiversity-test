@@ -4,13 +4,13 @@ import {
   activeItems,
   buildQuestionOrder,
   buildTrials,
-  classify,
+  classifyAxes,
+  clarityOf,
   computeGoNoGoMetrics,
   formatOf,
   keyValue,
   mapTo100,
   parseContent,
-  prototypeTargets,
   runScoring,
   scoreDimensions,
   validateContent,
@@ -28,12 +28,12 @@ const content: Content = parseContent({
   references: read('references.yaml'),
 });
 
-/** Answer every item so that each dimension gets the requested keyed value (0..4). */
-function answersFor(keyedByDim: Record<string, number>, fallback = 1): Responses {
+/** Answer every item so each dimension gets the requested keyed value (0..4, toward the first pole). */
+function answersFor(keyedByDim: Record<string, number>, fallback = 2): Responses {
   const r: Responses = {};
   for (const item of activeItems(content)) {
     if (formatOf(item) === 'choice') {
-      r[item.id] = item.options!.length - 1; // "makes no difference"
+      r[item.id] = 1; // "quiet, soft background sounds"
       continue;
     }
     const k = item.dimension ? keyedByDim[item.dimension] ?? fallback : fallback;
@@ -44,118 +44,157 @@ function answersFor(keyedByDim: Record<string, number>, fallback = 1): Responses
 }
 
 const dimScores = (scores: Record<string, number>): DimensionScore[] =>
-  content.testSet.dimensions.map((d) => ({
-    dimensionId: d.id,
-    questionnaireScore: scores[d.id] ?? 20,
-    score: scores[d.id] ?? 20,
-    band: null,
-    elevated: (scores[d.id] ?? 20) >= content.scoring.elevated_threshold,
-    answered: 6,
-    total: 6,
-    sufficient: true,
-    percentile: null,
-    items: [],
-    taskContributions: [],
-  }));
+  content.testSet.dimensions.map((d) => {
+    const s = scores[d.id] ?? 50;
+    const clarity = clarityOf(s, 50);
+    return {
+      dimensionId: d.id,
+      questionnaireScore: s,
+      score: s,
+      leaning: s >= 50 ? 0 : 1,
+      clarity,
+      clarityBand: null,
+      borderline: clarity < content.scoring.type_code.borderline_clarity,
+      answered: 8,
+      total: 8,
+      sufficient: true,
+      percentile: null,
+      items: [],
+      channels: [],
+      taskContributions: [],
+    };
+  });
 
 describe('content', () => {
   it('passes validation with no errors', () => {
-    const res = validateContent(content);
-    expect(res.errors).toEqual([]);
+    expect(validateContent(content).errors).toEqual([]);
+  });
+  it('maps every 4-letter code to exactly one type', () => {
+    const codes = content.typeSet.types.map((t) => t.code);
+    expect(new Set(codes).size).toBe(16);
   });
 });
 
-describe('item keying', () => {
+describe('keying and helpers', () => {
   it('reverses on a 0-4 scale', () => {
     expect(keyValue(4, 'reverse', 0, 4)).toBe(0);
     expect(keyValue(1, 'reverse', 0, 4)).toBe(3);
     expect(keyValue(3, 'forward', 0, 4)).toBe(3);
   });
   it('maps metrics linearly and clamps', () => {
-    expect(mapTo100(0.25, [0.05, 0.45])).toBeCloseTo(50);
-    expect(mapTo100(0.9, [0.05, 0.45])).toBe(100);
-    expect(mapTo100(0, [0.05, 0.45])).toBe(0);
+    expect(mapTo100(0.26, [0.12, 0.4])).toBeCloseTo(50);
+    expect(mapTo100(0.9, [0.12, 0.4])).toBe(100);
+  });
+  it('computes clarity from the midpoint', () => {
+    expect(clarityOf(50, 50)).toBe(0);
+    expect(clarityOf(75, 50)).toBe(50);
+    expect(clarityOf(0, 50)).toBe(100);
   });
 });
 
-describe('dimension scoring', () => {
-  it('gives 100 when every item is answered at the trait end', () => {
-    const dims = scoreDimensions(content, { responses: answersFor({ ATT: 4 }) });
-    const att = dims.find((d) => d.dimensionId === 'ATT')!;
-    // the sound choice item ("no difference") contributes ATT=0 at weight 0.5
-    expect(att.score).toBeGreaterThan(90);
-    expect(att.elevated).toBe(true);
+describe('angle scoring', () => {
+  it('scores 100 toward the first pole when every item points there', () => {
+    const soc = scoreDimensions(content, { responses: answersFor({ SOC: 4 }) }).find((d) => d.dimensionId === 'SOC')!;
+    expect(soc.score).toBe(100);
+    expect(soc.leaning).toBe(0);
+    expect(soc.clarity).toBe(100);
   });
 
-  it('does not score exploratory items (weight 0)', () => {
-    const r = answersFor({ NUM: 0 });
-    const base = scoreDimensions(content, { responses: r }).find((d) => d.dimensionId === 'NUM')!.score;
-    r['NUM-03'] = 4; // exploratory item
-    const after = scoreDimensions(content, { responses: r }).find((d) => d.dimensionId === 'NUM')!.score;
-    expect(after).toBe(base);
+  it('scores 0 (second pole) when every item points the other way', () => {
+    const chg = scoreDimensions(content, { responses: answersFor({ CHG: 0 }) }).find((d) => d.dimensionId === 'CHG')!;
+    expect(chg.score).toBe(0);
+    expect(chg.leaning).toBe(1);
   });
 
-  it('lets a choice item feed two dimensions', () => {
+  it('computes sensory channel sub-scores, including humidity in climate', () => {
+    const r = answersFor({ SNS: 2 });
+    r['SNS-10'] = 4; // notices temperature changes
+    r['SNS-11'] = 0; // not comfortable across temperatures -> keyed 4
+    r['SNS-12'] = 4; // humidity uncomfortable
+    const sns = scoreDimensions(content, { responses: r }).find((d) => d.dimensionId === 'SNS')!;
+    const climate = sns.channels.find((c) => c.channelId === 'climate')!;
+    expect(climate.score).toBe(100);
+    expect(climate.band?.id).toBe('high');
+    expect(sns.channels.find((c) => c.channelId === 'sound')!.score).not.toBeNull();
+  });
+
+  it('lets the sound choice item feed both Senses and Stimulation', () => {
     const r = answersFor({});
-    r['PRF-02'] = 0; // complete silence -> SEN 4, ATT 1
+    r['ENV-02'] = 0; // complete silence
     const dims = scoreDimensions(content, { responses: r });
-    const senTrace = dims.find((d) => d.dimensionId === 'SEN')!.items.find((i) => i.itemId === 'PRF-02')!;
-    const attTrace = dims.find((d) => d.dimensionId === 'ATT')!.items.find((i) => i.itemId === 'PRF-02')!;
-    expect(senTrace.keyed).toBe(4);
-    expect(attTrace.keyed).toBe(1);
-    expect(senTrace.weight).toBe(0.5);
+    expect(dims.find((d) => d.dimensionId === 'SNS')!.items.find((i) => i.itemId === 'ENV-02')!.keyed).toBe(4);
+    expect(dims.find((d) => d.dimensionId === 'STM')!.items.find((i) => i.itemId === 'ENV-02')!.keyed).toBe(0);
   });
 
-  it('marks dimensions with too few answers as insufficient', () => {
+  it('does not score descriptive-only items', () => {
+    const a = runScoring(content, { responses: { ...answersFor({}), 'ENV-03': 0 } });
+    const b = runScoring(content, { responses: { ...answersFor({}), 'ENV-03': 4 } });
+    expect(a.dimensions.map((d) => d.score)).toEqual(b.dimensions.map((d) => d.score));
+  });
+
+  it('marks angles with too few answers as insufficient', () => {
     const r = answersFor({});
-    ['MOT-01', 'MOT-02', 'MOT-03'].forEach((id) => delete r[id]);
-    const mot = scoreDimensions(content, { responses: r }).find((d) => d.dimensionId === 'MOT')!;
-    expect(mot.sufficient).toBe(false);
-    expect(mot.score).toBeNull();
+    ['BOD-01', 'BOD-02', 'BOD-03'].forEach((id) => delete r[id]);
+    const bod = scoreDimensions(content, { responses: r }).find((d) => d.dimensionId === 'BOD')!;
+    expect(bod.sufficient).toBe(false);
+    expect(bod.score).toBeNull();
   });
 
-  it('blends task metrics with the configured weights', () => {
-    const r = answersFor({ IMP: 0 });
-    const q = scoreDimensions(content, { responses: r }).find((d) => d.dimensionId === 'IMP')!.score!;
+  it('blends task metrics into Focus style with the configured weights', () => {
+    const r = answersFor({ FOC: 0 });
+    const q = scoreDimensions(content, { responses: r }).find((d) => d.dimensionId === 'FOC')!.score!;
     const withTask = scoreDimensions(content, {
       responses: r,
-      tasks: { GNG: { commission_rate: 0.45, omission_rate: 0, rt_mean_ms: 400, rt_cv: 0.1, valid_go_trials: 45, go_trials: 45, nogo_trials: 15 } },
-    }).find((d) => d.dimensionId === 'IMP')!;
-    expect(withTask.score).toBeCloseTo(0.8 * q + 0.2 * 100, 0);
-    expect(withTask.taskContributions).toHaveLength(1);
+      tasks: { GNG: { commission_rate: 0.1, omission_rate: 0.2, rt_mean_ms: 400, rt_cv: 0.4, valid_go_trials: 45, go_trials: 45, nogo_trials: 15 } },
+    }).find((d) => d.dimensionId === 'FOC')!;
+    expect(withTask.score).toBeCloseTo(0.75 * q + 0.15 * 100 + 0.1 * 100, 0);
   });
 });
 
-describe('classification', () => {
-  it('recovers each prototype from its own target profile', () => {
-    for (const t of content.typeSet.types.filter((x) => x.assignment === 'prototype')) {
-      const targets = Object.fromEntries(prototypeTargets(content, t).map((p) => [p.dimensionId, p.target]));
-      expect(classify(content, dimScores(targets)).primaryTypeId).toBe(t.id);
+describe('type code', () => {
+  it('builds the code from the four axes', () => {
+    const c = classifyAxes(content, dimScores({ SNS: 80, STM: 20, SOC: 85, CHG: 90 }));
+    expect(c.code).toBe('FQAR');
+    expect(c.displayCode).toBe('FQAR');
+    expect(content.typeSet.types.find((t) => t.id === c.typeId)?.name).toBe('The Hearthkeeper');
+    expect(c.familyId).toBe('FQ');
+  });
+
+  it('writes balanced letters in lower case and names the neighbour type', () => {
+    const c = classifyAxes(content, dimScores({ SNS: 80, STM: 20, SOC: 85, CHG: 45 }));
+    expect(c.code).toBe('FQAO');
+    expect(c.displayCode).toBe('FQAo');
+    expect(c.borderlineCount).toBe(1);
+    expect(c.neighbourTypeId).toBe('FQAR');
+    expect(c.confidence.id).toBe('balanced');
+  });
+
+  it('recovers every type from a clear profile', () => {
+    for (const t of content.typeSet.types) {
+      const scores: Record<string, number> = {};
+      content.scoring.type_code.axes.forEach((a, i) => {
+        const def = content.testSet.dimensions.find((d) => d.id === a)!;
+        scores[a] = def.poles[0].letter === t.code[i] ? 85 : 15;
+      });
+      expect(classifyAxes(content, dimScores(scores)).typeId).toBe(t.id);
     }
   });
 
-  it('falls back to MOSAIC when nothing fits and something is elevated', () => {
-    const c = classify(content, dimScores({ SOC: 90, LIT: 90, MOT: 90, IMP: 90 }));
-    expect(c.primaryTypeId).toBe('MOSAIC');
-    expect(c.usedFallback).toBe(true);
-  });
-
-  it('probabilities sum to 1', () => {
-    const c = classify(content, dimScores({ ATT: 70 }));
-    expect(c.matches.reduce((s, m) => s + m.probability, 0)).toBeCloseTo(1);
+  it('shows the support note only for very high sensitivity', () => {
+    expect(classifyAxes(content, dimScores({ SNS: 90 })).supportNote).toBe(true);
+    expect(classifyAxes(content, dimScores({ SNS: 70 })).supportNote).toBe(false);
   });
 });
 
 describe('validity', () => {
   it('flags straight-lining as invalid', () => {
     const r: Responses = {};
-    activeItems(content).forEach((i) => (r[i.id] = 2));
+    activeItems(content).forEach((i) => (r[i.id] = formatOf(i) === 'choice' ? 0 : 2));
     content.testSet.attention_checks.forEach((c) => (r[c.id] = 2));
     expect(checkValidity(content, { responses: r }).status).toBe('invalid');
   });
   it('passes a consistent, attentive respondent', () => {
-    const r = answersFor({ ATT: 3, IMP: 3, EXF: 3 });
-    expect(runScoring(content, { responses: r }).validity.status).toBe('ok');
+    expect(runScoring(content, { responses: answersFor({ SNS: 3, STM: 1, SOC: 3, CHG: 1, RHY: 0, BOD: 3, FOC: 1 }) }).validity.status).toBe('ok');
   });
 });
 
@@ -166,12 +205,12 @@ describe('presentation order', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.length).toBe(activeItems(content).length + content.testSet.attention_checks.length);
   });
-  it('keeps sections contiguous and interleaves dimensions', () => {
-    const firstPref = order.findIndex((q) => q.section === 'preferences');
-    expect(order.slice(firstPref).every((q) => q.section === 'preferences')).toBe(true);
+  it('keeps sections contiguous and interleaves angles', () => {
+    const firstEnv = order.findIndex((q) => q.section === 'environment');
+    expect(order.slice(firstEnv).every((q) => q.section === 'environment')).toBe(true);
     const traits = order.filter((q) => q.section === 'traits' && q.kind === 'item');
     const adjacentSame = traits.filter((q, i) => i > 0 && q.dimension === traits[i - 1].dimension).length;
-    expect(adjacentSame).toBe(0);
+    expect(adjacentSame).toBeLessThanOrEqual(3);
   });
 });
 

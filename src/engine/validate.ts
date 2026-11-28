@@ -1,5 +1,5 @@
 import { activeItems, formatOf, itemDimensions, itemWeight } from './load';
-import type { Content } from './types';
+import type { Band, Content } from './types';
 
 export interface ValidationResult {
   errors: string[];
@@ -8,27 +8,29 @@ export interface ValidationResult {
 }
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
-const LEVELS = ['high', 'moderate', 'low'];
 const EVIDENCE = ['established', 'emerging', 'exploratory'];
 
-/** Rule thresholds; the matching guideline sections are in docs/01-question-bank-design-guidelines.md. */
+/** Rule thresholds; guideline sections are in docs/01-question-bank-design-guidelines.md. */
 export const RULES = {
   minScoredItemsPerDimension: 4, // G-4.1
-  reverseShare: [0.25, 0.5] as [number, number], // G-4.4
+  minItemsPerChannel: 2, // G-4.1
+  /** share of scored likert/bipolar items keyed toward the SECOND pole */
+  poleBalance: { axis: [0.3, 0.7] as [number, number], angle: [0.25, 0.75] as [number, number] }, // G-4.4
   maxItemChars: 120, // G-4.2
   negations: /\b(not|never|no)\b|n't\b/i, // G-4.4 (reverse items must not use negation)
 };
 
+function checkBands(bands: Band[], name: string, err: (r: string, m: string) => void) {
+  if (bands[0]?.min !== 0) err('S-3', `${name}: first band must start at 0`);
+  bands.forEach((b, i) => i > 0 && b.min <= bands[i - 1].min && err('S-3', `${name}: bands must be ascending (${b.id})`));
+}
+
 /**
  * Validate the content bundle against the Question Bank Design Guidelines.
- * `extraCitedKeys`: reference keys cited in docs (e.g. "[@clark1995]"), so
- * references used only by the documentation don't count as unused.
+ * `extraCitedKeys`: reference keys cited in docs ("[@key]").
  * `knownMascots`: mascots the frontend can draw.
  */
-export function validateContent(
-  content: Content,
-  opts: { extraCitedKeys?: string[]; knownMascots?: string[] } = {},
-): ValidationResult {
+export function validateContent(content: Content, opts: { extraCitedKeys?: string[]; knownMascots?: string[] } = {}): ValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
   const { testSet, typeSet, scoring, references } = content;
@@ -59,17 +61,37 @@ export function validateContent(
   if (scoring.meta.type_set_version !== typeSet.meta.version)
     err('G-8.2', `scoring targets type set ${scoring.meta.type_set_version}, but type set is ${typeSet.meta.version}`);
 
-  // ------------------------------------------------------------ dimensions & sections
+  // ------------------------------------------------------------ dimensions (angles)
   const dimIds = new Set(testSet.dimensions.map((d) => d.id));
   const sectionIds = new Set(testSet.sections.map((s) => s.id));
+  const axisLetters = new Set<string>();
   for (const d of testSet.dimensions) {
+    if (!['axis', 'angle'].includes(d.role)) err('G-3.1', `Dimension ${d.id}: role must be axis or angle`);
     if (!d.construct) err('G-3.1', `Dimension ${d.id} needs a construct definition`);
+    if (!d.poles || d.poles.length !== 2) err('G-3.4', `Dimension ${d.id} must have exactly 2 poles`);
+    d.poles?.forEach((p, i) => {
+      if (!p.name || !p.short || !p.description) err('G-3.4', `Dimension ${d.id} pole ${i + 1} needs name, short and description`);
+      if (!p.strengths?.length || !p.watch_outs?.length || !p.tips?.length)
+        err('G-3.6', `Dimension ${d.id} pole ${p.name}: every pole needs strengths, watch_outs and tips`);
+      if (d.role === 'axis') {
+        if (!p.letter || p.letter.length !== 1) err('T-1', `Axis ${d.id} pole ${p.name} needs a one-letter code`);
+        else if (axisLetters.has(p.letter)) err('T-1', `Letter ${p.letter} is used by more than one axis pole`);
+        else axisLetters.add(p.letter);
+      }
+    });
     if (!d.refs?.length) err('G-3.2', `Dimension ${d.id} must cite at least one reference`);
     cite(`Dimension ${d.id}`, d.refs);
+    const chIds = new Set<string>();
+    for (const ch of d.channels ?? []) {
+      if (chIds.has(ch.id)) err('G-3.3', `Dimension ${d.id}: duplicate channel ${ch.id}`);
+      chIds.add(ch.id);
+      if (!ch.tips?.high || !ch.tips?.low) err('G-3.6', `Channel ${d.id}/${ch.id} needs tips.high and tips.low`);
+    }
   }
 
   // ------------------------------------------------------------ items
-  const { min, max } = { min: Math.min(...testSet.response_scale.values), max: Math.max(...testSet.response_scale.values) };
+  const values = testSet.response_scale.values;
+  const [min, max] = [Math.min(...values), Math.max(...values)];
   const ids = new Set<string>();
   for (const item of testSet.items) {
     const f = formatOf(item);
@@ -77,12 +99,10 @@ export function validateContent(
     ids.add(item.id);
     if (!sectionIds.has(item.section)) err('G-5.1', `${item.id}: unknown section "${item.section}"`);
     if (!item.text?.trim()) err('G-4.2', `${item.id}: empty text`);
-    if (item.text && item.text.length > RULES.maxItemChars)
-      warn('G-4.2', `${item.id}: ${item.text.length} characters (max ${RULES.maxItemChars}); consider shortening`);
+    if (item.text && item.text.length > RULES.maxItemChars) warn('G-4.2', `${item.id}: ${item.text.length} characters (max ${RULES.maxItemChars})`);
     if (!item.rationale) err('G-4.7', `${item.id}: missing rationale`);
     if (!item.facet) warn('G-3.3', `${item.id}: missing facet`);
 
-    // format-specific structure
     if (f === 'choice') {
       if (!item.options || item.options.length < 2) err('G-4.3', `${item.id}: choice item needs >= 2 options`);
       const dims = itemDimensions(item);
@@ -101,79 +121,89 @@ export function validateContent(
       if (f === 'likert' && item.keyed === 'reverse' && RULES.negations.test(item.text))
         warn('G-4.4', `${item.id}: reverse-keyed item uses a negation; rephrase positively`);
     }
+    if (item.channel) {
+      const ok = itemDimensions(item).some((d) => testSet.dimensions.find((x) => x.id === d)?.channels?.some((c) => c.id === item.channel));
+      if (!ok) err('G-3.3', `${item.id}: channel "${item.channel}" is not defined on its dimension`);
+    }
 
-    // evidence (G-7)
     const ev = item.evidence;
-    if (!ev || !EVIDENCE.includes(ev.level)) {
-      err('G-7.3', `${item.id}: evidence.level must be one of ${EVIDENCE.join(', ')}`);
-    } else {
-      if (ev.level !== 'exploratory' && !ev.refs?.length)
-        err('G-7.3', `${item.id}: ${ev.level} evidence needs at least one reference`);
+    if (!ev || !EVIDENCE.includes(ev.level)) err('G-7.3', `${item.id}: evidence.level must be one of ${EVIDENCE.join(', ')}`);
+    else {
+      if (ev.level !== 'exploratory' && !ev.refs?.length) err('G-7.3', `${item.id}: ${ev.level} evidence needs at least one reference`);
       if (!ev.basis) err('G-7.3', `${item.id}: evidence.basis is required`);
-      if (ev.level === 'exploratory' && itemWeight(content, item) > 0)
-        err('G-7.4', `${item.id}: exploratory items must not be scored (weight 0)`);
+      if (ev.level === 'exploratory' && itemWeight(content, item) > 0) err('G-7.4', `${item.id}: exploratory items must not be scored (weight 0)`);
     }
     cite(`Item ${item.id}`, ev?.refs);
-    if (testSet.meta.status === 'validated' && item.status === 'draft')
-      err('G-8.3', `${item.id}: draft item in a validated test set`);
+    if (testSet.meta.status === 'validated' && item.status === 'draft') err('G-8.3', `${item.id}: draft item in a validated test set`);
   }
 
-  // per-dimension coverage
+  // per-dimension coverage, pole balance, channel coverage
   const active = activeItems(content);
   for (const d of testSet.dimensions) {
     const scoredItems = active.filter((i) => itemDimensions(i).includes(d.id) && itemWeight(content, i) > 0);
     if (scoredItems.length < RULES.minScoredItemsPerDimension)
       err('G-4.1', `Dimension ${d.id} has ${scoredItems.length} scored items (min ${RULES.minScoredItemsPerDimension})`);
     const keyedItems = scoredItems.filter((i) => formatOf(i) !== 'choice');
-    const rev = keyedItems.filter((i) => i.keyed === 'reverse').length / (keyedItems.length || 1);
-    if (rev < RULES.reverseShare[0] || rev > RULES.reverseShare[1])
-      warn('G-4.4', `Dimension ${d.id}: ${(rev * 100).toFixed(0)}% reverse-keyed (target ${RULES.reverseShare[0] * 100}-${RULES.reverseShare[1] * 100}%)`);
+    const second = keyedItems.filter((i) => i.keyed === 'reverse').length / (keyedItems.length || 1);
+    const [lo, hi] = RULES.poleBalance[d.role] ?? RULES.poleBalance.angle;
+    if (second < lo || second > hi)
+      warn('G-4.4', `Dimension ${d.id}: ${(second * 100).toFixed(0)}% of items keyed toward "${d.poles[1].name}" (target ${lo * 100}-${hi * 100}%)`);
+    for (const ch of d.channels ?? []) {
+      const n = scoredItems.filter((i) => i.channel === ch.id).length;
+      if (n < RULES.minItemsPerChannel) err('G-4.1', `Channel ${d.id}/${ch.id} has ${n} scored items (min ${RULES.minItemsPerChannel})`);
+    }
   }
 
-  // attention checks
   for (const c of testSet.attention_checks) {
     if (ids.has(c.id)) err('G-8.1', `Duplicate id ${c.id}`);
     ids.add(c.id);
-    if (!testSet.response_scale.values.includes(c.expected_value))
-      err('G-6.1', `${c.id}: expected value ${c.expected_value} is not on the response scale`);
+    if (!values.includes(c.expected_value)) err('G-6.1', `${c.id}: expected value ${c.expected_value} is not on the response scale`);
   }
   if (testSet.attention_checks.length < 1) warn('G-6.1', 'No attention checks defined');
-
-  // tasks
   for (const t of testSet.tasks) cite(`Task ${t.id}`, t.refs);
 
-  // ------------------------------------------------------------ types
-  const typeIds = new Set<string>();
+  // ------------------------------------------------------------ type code & types
+  const axes = scoring.type_code.axes;
+  const axisDefs = axes.map((a) => testSet.dimensions.find((d) => d.id === a));
+  axes.forEach((a, i) => {
+    if (!axisDefs[i]) err('T-2', `type_code axis ${a} is not a dimension`);
+    else if (axisDefs[i]!.role !== 'axis') err('T-2', `type_code axis ${a} must have role: axis`);
+  });
+  const axisRoleDims = testSet.dimensions.filter((d) => d.role === 'axis').map((d) => d.id);
+  axisRoleDims.forEach((d) => !axes.includes(d) && err('T-2', `Dimension ${d} has role axis but is not in type_code.axes`));
+
+  const families = new Map(typeSet.families.map((f) => [f.id, f]));
+  for (const f of typeSet.families) {
+    if (opts.knownMascots && !opts.knownMascots.includes(f.mascot)) err('T-5', `Family ${f.id}: mascot "${f.mascot}" has no illustration`);
+    if (!f.refs?.length) err('G-7.5', `Family ${f.id} must cite at least one reference`);
+    cite(`Family ${f.id}`, f.refs);
+  }
+  const codes = new Map<string, string>();
   for (const t of typeSet.types) {
-    if (typeIds.has(t.id)) err('G-8.1', `Duplicate type id ${t.id}`);
-    typeIds.add(t.id);
-    for (const [k, v] of Object.entries(t.palette ?? {}))
-      if (!HEX.test(v)) err('T-1', `${t.id}: palette.${k} "${v}" is not a #RRGGBB colour`);
-    if (opts.knownMascots && !opts.knownMascots.includes(t.mascot))
-      err('T-2', `${t.id}: mascot "${t.mascot}" has no illustration`);
+    if (codes.has(t.code)) err('T-3', `Code ${t.code} is used by both ${codes.get(t.code)} and ${t.id}`);
+    codes.set(t.code, t.id);
+    if (t.code.length !== axes.length) err('T-3', `${t.id}: code ${t.code} must have ${axes.length} letters`);
+    [...t.code].forEach((letter, i) => {
+      const def = axisDefs[i];
+      if (def && !def.poles.some((p) => p.letter === letter)) err('T-3', `${t.id}: letter ${letter} is not a pole of ${def.id}`);
+    });
+    const fam = families.get(t.family);
+    if (!fam) err('T-4', `${t.id}: unknown family ${t.family}`);
+    else
+      for (const [axis, letter] of Object.entries(fam.letters)) {
+        const idx = axes.indexOf(axis);
+        if (idx < 0 || t.code[idx] !== letter) err('T-4', `${t.id}: code ${t.code} does not match family ${fam.id} (${axis}=${letter})`);
+      }
+    for (const [k, v] of Object.entries(t.palette ?? {})) if (!HEX.test(v)) err('T-6', `${t.id}: palette.${k} "${v}" is not a #RRGGBB colour`);
+    if (t.mascot && opts.knownMascots && !opts.knownMascots.includes(t.mascot)) err('T-5', `${t.id}: mascot "${t.mascot}" has no illustration`);
     if (!t.refs?.length) err('G-7.5', `Type ${t.id} must cite at least one reference`);
     cite(`Type ${t.id}`, t.refs);
-    if (t.assignment === 'prototype') {
-      if (!t.prototype || !Object.keys(t.prototype.core ?? {}).length) err('T-3', `${t.id}: prototype needs >= 1 core dimension`);
-      for (const [d, lvl] of [...Object.entries(t.prototype?.core ?? {}), ...Object.entries(t.prototype?.expected ?? {})]) {
-        if (!dimIds.has(d)) err('T-3', `${t.id}: unknown dimension ${d}`);
-        if (!LEVELS.includes(lvl)) err('T-3', `${t.id}: unknown level "${lvl}" for ${d}`);
-      }
-    }
   }
-  // duplicate prototypes are indistinguishable
-  const sigs = new Map<string, string>();
-  for (const t of typeSet.types.filter((x) => x.assignment === 'prototype')) {
-    const sig = JSON.stringify([t.prototype?.core, t.prototype?.expected]);
-    if (sigs.has(sig)) err('T-4', `${t.id} has the same prototype as ${sigs.get(sig)}`);
-    sigs.set(sig, t.id);
-  }
+  // every combination of letters must have exactly one type
+  const combos = axisDefs.reduce<string[]>((acc, def) => (def ? acc.flatMap((c) => def.poles.map((p) => c + (p.letter ?? '?'))) : acc), ['']);
+  for (const c of combos) if (!codes.has(c)) err('T-3', `No type defined for code ${c}`);
 
   // ------------------------------------------------------------ scoring
-  const fb = scoring.classification.fallback.type;
-  const fbType = typeSet.types.find((t) => t.id === fb);
-  if (!fbType) err('S-1', `Fallback type ${fb} is not in the type set`);
-  else if (fbType.assignment !== 'fallback') err('S-1', `Fallback type ${fb} must have assignment: fallback`);
   const taskIds = new Set(testSet.tasks.map((t) => t.id));
   const taskWeight = new Map<string, number>();
   for (const c of scoring.task_integration.contributions) {
@@ -184,9 +214,9 @@ export function validateContent(
     taskWeight.set(c.dimension, (taskWeight.get(c.dimension) ?? 0) + c.weight);
   }
   for (const [d, w] of taskWeight) if (w >= 0.5) err('S-2', `Task weights for ${d} sum to ${w}; must be < 0.5`);
-  const bands = scoring.bands;
-  if (bands[0]?.min !== 0) err('S-3', 'First band must start at 0');
-  bands.forEach((b, i) => i > 0 && b.min <= bands[i - 1].min && err('S-3', `Bands must be ascending (${b.id})`));
+  checkBands(scoring.type_code.clarity_bands, 'clarity_bands', err);
+  checkBands(scoring.channel_bands, 'channel_bands', err);
+  for (const id of Object.keys(scoring.support_note.min_axis_score)) if (!dimIds.has(id)) err('S-5', `support_note references unknown dimension ${id}`);
   for (const [a, b] of scoring.validity.consistency_pairs.pairs) {
     const ia = testSet.items.find((i) => i.id === a);
     const ib = testSet.items.find((i) => i.id === b);
@@ -197,7 +227,7 @@ export function validateContent(
     }
   }
   cite('scoring.task_integration', scoring.task_integration.refs);
-  cite('scoring.classification', scoring.classification.refs);
+  cite('scoring.type_code', scoring.type_code.refs);
   cite('scoring.validity', scoring.validity.refs);
 
   for (const k of refKeys) if (!cited.has(k)) warn('G-7.1', `Reference ${k} is never cited`);
@@ -207,7 +237,9 @@ export function validateContent(
     errors,
     warnings,
     stats: {
-      dimensions: testSet.dimensions.length,
+      axes: axes.length,
+      angles: testSet.dimensions.length - axes.length,
+      types: typeSet.types.length,
       items: active.length,
       scoredItems: scored.length,
       descriptiveOnly: active.length - scored.length,
@@ -215,7 +247,6 @@ export function validateContent(
       emerging: active.filter((i) => i.evidence?.level === 'emerging').length,
       exploratory: active.filter((i) => i.evidence?.level === 'exploratory').length,
       attentionChecks: testSet.attention_checks.length,
-      types: typeSet.types.length,
       references: refKeys.size,
     },
   };

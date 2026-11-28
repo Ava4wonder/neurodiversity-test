@@ -1,26 +1,26 @@
 /**
  * Monte-Carlo check of the scoring mechanism.
  *
- *   npm run simulate -- --n 400 --person-sd 10 --item-sd 0.8 --seed 1
+ *   npm run simulate -- --n 400 --item-sd 0.8 --seed 1
  *
- * 1. Recovery: for every prototype type, generate synthetic respondents whose
- *    latent dimension levels equal the prototype targets plus person-level
- *    noise, and whose item answers add item-level noise. Score and classify
- *    them, then report how often the generating type is recovered (confusion
- *    matrix).
- * 2. Validity: generate careless respondents (random clickers, straight-liners,
- *    speeders) and report how often each validity rule flags them.
+ * 1. Code recovery: for each of the 16 types, synthetic respondents lean
+ *    toward the type's letters (10-40 points from the midpoint on each axis).
+ *    How often is each letter and the full code recovered?
+ * 2. Retest stability: synthetic people drawn from a population (axis
+ *    positions ~ Normal(50, 18)) answer twice with fresh item noise. How often
+ *    is the code the same both times, overall and when no axis is borderline?
+ *    (The classic weakness of MBTI-style typing; see docs/03 section 9.)
+ * 3. Validity: do the response-quality rules catch random clickers,
+ *    straight-liners and speeders?
  *
- * This tests whether the type set and scoring are internally separable. It
- * says nothing about real-world validity, which needs pilot data
- * (see docs/01 section 9).
+ * Synthetic data tests internal coherence only. It says nothing about real
+ * people; that needs pilot data (docs/01 section 9).
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { activeItems, formatOf, itemDimensions } from '../src/engine/load';
-import { prototypeTargets } from '../src/engine/classify';
 import { runScoring } from '../src/engine/index';
 import { gaussian, mulberry32 } from '../src/engine/rng';
-import type { Content, Responses, Session } from '../src/engine/types';
+import type { Content, Responses } from '../src/engine/types';
 import { loadContentFromDisk } from './lib/load-node';
 
 const args = process.argv.slice(2);
@@ -29,7 +29,6 @@ const arg = (name: string, def: number) => {
   return i >= 0 ? Number(args[i + 1]) : def;
 };
 const N = arg('n', 400);
-const PERSON_SD = arg('person-sd', 10);
 const ITEM_SD = arg('item-sd', 0.8);
 const SEED = arg('seed', 1);
 
@@ -39,84 +38,95 @@ const values = content.testSet.response_scale.values;
 const sMin = Math.min(...values);
 const sMax = Math.max(...values);
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+const axes = content.scoring.type_code.axes;
+const dims = content.testSet.dimensions;
+const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
 
+/** Generate answers from latent positions (0-100 toward each dimension's first pole). */
 function answerAll(c: Content, latent: Record<string, number>, rnd: () => number): Responses {
-  const responses: Responses = {};
+  const r: Responses = {};
   for (const item of activeItems(c)) {
-    const dims = itemDimensions(item);
+    const ds = itemDimensions(item);
     if (formatOf(item) === 'choice') {
-      // pick the option closest to the latent profile, with noise
       let best = 0;
       let bestD = Infinity;
       item.options!.forEach((o, idx) => {
-        const d = dims.reduce((s, dim) => {
-          const target = sMin + ((latent[dim] ?? 30) / 100) * (sMax - sMin);
-          return s + (o.scores[dim] - target) ** 2;
-        }, 0) + Math.abs(gaussian(rnd)) * ITEM_SD;
-        if (d < bestD) {
-          bestD = d;
-          best = idx;
-        }
+        const d =
+          ds.reduce((s, dim) => s + (o.scores[dim] - (sMin + ((latent[dim] ?? 50) / 100) * (sMax - sMin))) ** 2, 0) +
+          Math.abs(gaussian(rnd)) * ITEM_SD;
+        if (d < bestD) [best, bestD] = [idx, d];
       });
-      responses[item.id] = best;
+      r[item.id] = best;
       continue;
     }
-    const l = item.dimension ? latent[item.dimension] : 30 + gaussian(rnd) * 20;
+    const l = item.dimension ? latent[item.dimension] : 50 + gaussian(rnd) * 20;
     const keyed = clamp(Math.round(sMin + (l / 100) * (sMax - sMin) + gaussian(rnd) * ITEM_SD), sMin, sMax);
-    responses[item.id] = item.keyed === 'reverse' ? sMax + sMin - keyed : keyed;
+    r[item.id] = item.keyed === 'reverse' ? sMax + sMin - keyed : keyed;
   }
-  for (const chk of c.testSet.attention_checks) responses[chk.id] = chk.expected_value;
-  return responses;
+  for (const chk of c.testSet.attention_checks) r[chk.id] = chk.expected_value;
+  return r;
 }
 
-// ------------------------------------------------------------------ 1. recovery
-const prototypes = content.typeSet.types.filter((t) => t.assignment === 'prototype');
-const allTypeIds = content.typeSet.types.map((t) => t.id);
-const confusion: Record<string, Record<string, number>> = {};
-const blends: Record<string, number> = {};
-const fitSum: Record<string, number> = {};
-
-for (const t of prototypes) {
-  confusion[t.id] = Object.fromEntries(allTypeIds.map((id) => [id, 0]));
-  blends[t.id] = 0;
-  fitSum[t.id] = 0;
-  const targets = prototypeTargets(content, t);
+// ------------------------------------------------------------------ 1. code recovery
+const types = content.typeSet.types;
+const perType: { id: string; code: string; full: number; borderline: number }[] = [];
+const letterHits = Object.fromEntries(axes.map((a) => [a, 0]));
+let total = 0;
+for (const t of types) {
+  let full = 0;
+  let borderline = 0;
   for (let n = 0; n < N; n++) {
     const latent: Record<string, number> = {};
-    targets.forEach((x) => (latent[x.dimensionId] = clamp(x.target + gaussian(rand) * PERSON_SD, 0, 100)));
-    const session: Session = { responses: answerAll(content, latent, rand) };
-    const report = runScoring(content, session);
-    confusion[t.id][report.classification.primaryTypeId]++;
-    if (report.classification.isBlend) blends[t.id]++;
-    fitSum[t.id] += report.classification.matches[0].fit;
+    dims.forEach((d) => (latent[d.id] = 20 + rand() * 60));
+    axes.forEach((a, i) => {
+      const def = dims.find((d) => d.id === a)!;
+      const toward = def.poles[0].letter === t.code[i] ? 1 : -1;
+      latent[a] = 50 + toward * (10 + rand() * 30);
+    });
+    const rep = runScoring(content, { responses: answerAll(content, latent, rand) });
+    if (rep.classification.code === t.code) full++;
+    if (rep.classification.borderlineCount > 0) borderline++;
+    rep.classification.letters.forEach((l, i) => l.letter === t.code[i] && letterHits[l.dimensionId]++);
+    total++;
   }
+  perType.push({ id: t.id, code: t.code, full: full / N, borderline: borderline / N });
+}
+const overall = perType.reduce((s, p) => s + p.full, 0) / perType.length;
+
+// ------------------------------------------------------------------ 2. retest stability
+let sameCode = 0;
+let sameCodeClear = 0;
+let clearPairs = 0;
+const axisAgree = Object.fromEntries(axes.map((a) => [a, 0]));
+const RETEST_N = N * 4;
+for (let n = 0; n < RETEST_N; n++) {
+  const latent: Record<string, number> = {};
+  dims.forEach((d) => (latent[d.id] = clamp(50 + gaussian(rand) * 18, 0, 100)));
+  const a = runScoring(content, { responses: answerAll(content, latent, rand) }).classification;
+  const b = runScoring(content, { responses: answerAll(content, latent, rand) }).classification;
+  if (a.code === b.code) sameCode++;
+  if (a.borderlineCount === 0) {
+    clearPairs++;
+    if (a.code === b.code) sameCodeClear++;
+  }
+  a.letters.forEach((l, i) => l.letter === b.letters[i].letter && axisAgree[l.dimensionId]++);
 }
 
-const recovered = prototypes.map((t) => confusion[t.id][t.id] / N);
-const overall = recovered.reduce((a, b) => a + b, 0) / recovered.length;
-
-// ------------------------------------------------------------------ 2. validity
-type Careless = 'random' | 'straight' | 'speeder' | 'attentive';
+// ------------------------------------------------------------------ 3. validity
 const validityRows: string[] = [];
-for (const kind of ['attentive', 'random', 'straight', 'speeder'] as Careless[]) {
+for (const kind of ['attentive', 'random', 'straight', 'speeder']) {
   const counts = { ok: 0, caution: 0, invalid: 0 };
   for (let n = 0; n < N; n++) {
     let responses: Responses = {};
     const timings: Record<string, number> = {};
     const items = activeItems(content);
+    const randomAnswer = (i: (typeof items)[number]) =>
+      formatOf(i) === 'choice' ? Math.floor(rand() * i.options!.length) : values[Math.floor(rand() * values.length)];
     if (kind === 'attentive') {
-      const t = prototypes[Math.floor(rand() * prototypes.length)];
       const latent: Record<string, number> = {};
-      prototypeTargets(content, t).forEach((x) => (latent[x.dimensionId] = clamp(x.target + gaussian(rand) * PERSON_SD, 0, 100)));
+      dims.forEach((d) => (latent[d.id] = clamp(50 + gaussian(rand) * 18, 0, 100)));
       responses = answerAll(content, latent, rand);
       items.forEach((i) => (timings[i.id] = 2500 + rand() * 4000));
-    } else if (kind === 'random') {
-      items.forEach((i) => {
-        const nOpts = formatOf(i) === 'choice' ? i.options!.length : values.length;
-        responses[i.id] = formatOf(i) === 'choice' ? Math.floor(rand() * nOpts) : values[Math.floor(rand() * nOpts)];
-        timings[i.id] = 1500 + rand() * 2000;
-      });
-      content.testSet.attention_checks.forEach((c) => (responses[c.id] = values[Math.floor(rand() * values.length)]));
     } else if (kind === 'straight') {
       const v = values[Math.floor(rand() * values.length)];
       items.forEach((i) => {
@@ -126,62 +136,53 @@ for (const kind of ['attentive', 'random', 'straight', 'speeder'] as Careless[])
       content.testSet.attention_checks.forEach((c) => (responses[c.id] = v));
     } else {
       items.forEach((i) => {
-        responses[i.id] = formatOf(i) === 'choice' ? Math.floor(rand() * i.options!.length) : values[Math.floor(rand() * values.length)];
-        timings[i.id] = 300 + rand() * 500;
+        responses[i.id] = randomAnswer(i);
+        timings[i.id] = kind === 'speeder' ? 300 + rand() * 500 : 1500 + rand() * 2000;
       });
       content.testSet.attention_checks.forEach((c) => (responses[c.id] = values[Math.floor(rand() * values.length)]));
     }
-    const report = runScoring(content, { responses, timings });
-    counts[report.validity.status]++;
+    counts[runScoring(content, { responses, timings }).validity.status]++;
   }
-  validityRows.push(
-    `| ${kind} | ${((counts.ok / N) * 100).toFixed(0)}% | ${((counts.caution / N) * 100).toFixed(0)}% | ${((counts.invalid / N) * 100).toFixed(0)}% |`,
-  );
+  validityRows.push(`| ${kind} | ${pct(counts.ok / N)} | ${pct(counts.caution / N)} | ${pct(counts.invalid / N)} |`);
 }
 
 // ------------------------------------------------------------------ report
-const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
-const header = `| generated \\ classified | ${allTypeIds.join(' | ')} |\n|---|${allTypeIds.map(() => '---:').join('|')}|`;
-const matrix = prototypes
-  .map((t) => `| **${t.id}** | ${allTypeIds.map((id) => (confusion[t.id][id] ? pct(confusion[t.id][id] / N) : '·')).join(' | ')} |`)
-  .join('\n');
-const perType = prototypes
-  .map((t, i) => `| ${t.id} | ${pct(recovered[i])} | ${pct(blends[t.id] / N)} | ${(fitSum[t.id] / N).toFixed(2)} |`)
-  .join('\n');
-
+const axisName = (id: string) => dims.find((d) => d.id === id)?.name ?? id;
 const md = `# Scoring simulation report
 
 Generated by \`npm run simulate\` on ${new Date().toISOString().slice(0, 10)}.
 Content: test set v${content.testSet.meta.version}, type set v${content.typeSet.meta.version}, scoring v${content.scoring.meta.version}.
-Parameters: n = ${N} per type, person SD = ${PERSON_SD} points, item SD = ${ITEM_SD} scale points, seed = ${SEED}.
+Parameters: n = ${N} per type, item noise SD = ${ITEM_SD} scale points, seed = ${SEED}.
 
-> This checks **internal separability**: can the scoring recover the type that
-> generated the answers? It does **not** show that the types exist in real
-> people or that they match clinical diagnoses. That needs pilot data.
+> Synthetic data checks **internal coherence** (can the scoring recover what generated the answers, and how stable is the code?). It does **not** show that the types describe real people. That needs pilot data.
 
-## 1. Type recovery
+## 1. Code recovery
 
-Overall recovery: **${pct(overall)}**
+Respondents lean 10-40 points toward each of their type's letters.
 
-| Type | Recovered | Reported as blend | Mean best fit |
-|---|---:|---:|---:|
-${perType}
+**Full 4-letter code recovered: ${pct(overall)}** · per-letter accuracy: ${axes.map((a) => `${axisName(a)} ${pct(letterHits[a] / total)}`).join(' · ')}
 
-### Confusion matrix (row = generating prototype)
+| Type | Code | Full code recovered | Any angle balanced |
+|---|---|---:|---:|
+${perType.map((p) => `| ${types.find((t) => t.id === p.id)!.name} | ${p.code} | ${pct(p.full)} | ${pct(p.borderline)} |`).join('\n')}
 
-${header}
-${matrix}
+## 2. Retest stability (population sample, n = ${RETEST_N})
 
-## 2. Validity rules vs. simulated response styles
+Same synthetic person answers twice, with fresh item noise each time. Axis positions follow Normal(50, 18), so many people sit near the middle, as in real populations.
+
+| Measure | Result |
+|---|---:|
+| Same full code both times | **${pct(sameCode / RETEST_N)}** |
+| Same full code, when no angle was balanced (near the middle) the first time (${pct(clearPairs / RETEST_N)} of people) | **${pct(sameCodeClear / (clearPairs || 1))}** |
+${axes.map((a) => `| Same letter: ${axisName(a)} | ${pct(axisAgree[a] / RETEST_N)} |`).join('\n')}
+
+Interpretation: letters are least stable for people near the midpoint. That's why the report always shows % strength per angle, writes balanced letters in lower case and names a "neighbour" type, and why the code is presented as a summary of four continuous scores, not a fixed category.
+
+## 3. Validity rules vs. simulated response styles
 
 | Response style | ok | caution | invalid |
 |---|---:|---:|---:|
 ${validityRows.join('\n')}
-
-- *attentive*: answers generated from a prototype, 2.5 to 6.5 s per item
-- *random*: uniform random answers
-- *straight*: same answer to everything
-- *speeder*: random answers at 0.3 to 0.8 s per item
 `;
 mkdirSync('reports', { recursive: true });
 writeFileSync('reports/simulation-report.md', md);

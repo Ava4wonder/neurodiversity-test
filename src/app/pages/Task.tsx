@@ -136,8 +136,8 @@ export function Task({ onComplete, onSkip }: Props) {
               </div>
             </div>
             <p className="small muted">
-              Why: this task measures response inhibition and reaction-time consistency, two well-studied markers of attention{' '}
-              <Cite refs={task.refs} />. It adds a small, capped weight to two dimensions. Skip it if you prefer, or if motor or visual differences would make it
+              Why: how consistent your reaction times are is a well-studied marker of attention style{' '}
+              <Cite refs={task.refs} />. It adds a small, capped weight to your Focus style angle. Skip it if you prefer, or if motor or visual differences would make it
               unfair. Your results will just use the questionnaire.
             </p>
             <div className="row">

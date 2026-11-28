@@ -31,16 +31,17 @@ ${['established', 'emerging', 'exploratory'].map((l) => `| ${l} | ${items.filter
 `;
 for (const d of c.testSet.dimensions) {
   const di = items.filter((i) => (i.dimension ?? itemDimensions(i)[0]) === d.id);
-  md += `## ${d.id}: ${d.name}\n\n${d.construct.trim()}\n\nDimension sources: ${cite(d.refs)}\n\n| ID | Statement | Keyed | Level | Weight | Basis | Sources |\n|---|---|---|---|---:|---|---|\n`;
+  const pole = (k?: string) => (k === 'reverse' ? d.poles[1].name : d.poles[0].name);
+  md += `## ${d.id}: ${d.name} (${d.role === 'axis' ? 'code axis' : 'extra angle'}): ${d.poles[0].name}${d.poles[0].letter ? ` (${d.poles[0].letter})` : ''} ↔ ${d.poles[1].name}${d.poles[1].letter ? ` (${d.poles[1].letter})` : ''}\n\n${d.construct.trim()}\n\nAngle sources: ${cite(d.refs)}\n\n| ID | Statement | Points toward | Channel | Level | Weight | Basis | Sources |\n|---|---|---|---|---|---:|---|---|\n`;
   for (const i of di)
-    md += `| ${i.id} | ${esc(i.text)} | ${formatOf(i) === 'choice' ? 'options' : i.keyed} | ${i.evidence.level} | ${itemWeight(c, i)} | ${esc(i.evidence.basis)} | ${cite(i.evidence.refs)} |\n`;
+    md += `| ${i.id} | ${esc(i.text)} | ${formatOf(i) === 'choice' ? 'options' : pole(i.keyed)} | ${i.channel ?? ''} | ${i.evidence.level} | ${itemWeight(c, i)} | ${esc(i.evidence.basis)} | ${cite(i.evidence.refs)} |\n`;
   md += '\n';
 }
-const desc = items.filter((i) => itemDimensions(i).length === 0);
+const desc = items.filter((i) => itemDimensions(i).length === 0 || itemWeight(c, i) === 0);
 md += `## Descriptive-only items (shown in the report, not scored)\n\n| ID | Statement | Level | Basis | Sources |\n|---|---|---|---|---|\n${desc
   .map((i) => `| ${i.id} | ${esc(i.text)} | ${i.evidence.level} | ${esc(i.evidence.basis)} | ${cite(i.evidence.refs)} |`)
-  .join('\n')}\n\n## Types\n\n| Type | Associated with | Sources |\n|---|---|---|\n${c.typeSet.types
-  .map((t) => `| ${t.name} | ${t.associated_with} | ${cite(t.refs)} |`)
+  .join('\n')}\n\n## Types\n\n| Code | Type | Family | Sources |\n|---|---|---|---|\n${c.typeSet.types
+  .map((t) => `| ${t.code} | ${t.name} | ${c.typeSet.families.find((f) => f.id === t.family)?.name} | ${cite(t.refs)} |`)
   .join('\n')}\n`;
 
 const usedBy = new Map<string, string[]>();
@@ -48,6 +49,7 @@ const add = (k: string, where: string) => usedBy.set(k, [...(usedBy.get(k) ?? []
 items.forEach((i) => i.evidence.refs.forEach((k) => add(k, i.id)));
 c.testSet.dimensions.forEach((d) => d.refs.forEach((k) => add(k, d.id)));
 c.typeSet.types.forEach((t) => t.refs.forEach((k) => add(k, t.id)));
+c.typeSet.families.forEach((f) => f.refs.forEach((k) => add(k, `family ${f.id}`)));
 
 const refsMd = `${header}# References
 

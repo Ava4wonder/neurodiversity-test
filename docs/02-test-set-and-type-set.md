@@ -3,154 +3,147 @@
 | | |
 |---|---|
 | **Document** | 02: Test Set + Type Set specification |
-| **Source of truth** | [`content/test-set.yaml`](../content/test-set.yaml) (v0.1.0), [`content/type-set.yaml`](../content/type-set.yaml) (v0.1.0) |
+| **Source of truth** | [`content/test-set.yaml`](../content/test-set.yaml) (v0.2.0), [`content/type-set.yaml`](../content/type-set.yaml) (v0.2.0) |
 | **Generated views** | [Evidence matrix](generated/evidence-matrix.md) (every item with its evidence and sources) · [References](generated/references.md) |
-| **Rules** | [Guidelines](01-question-bank-design-guidelines.md) `G-*`, plus type-set rules `T-*` below |
+| **Rules** | [Guidelines](01-question-bank-design-guidelines.md) `G-*` and `T-*` |
 
-The YAML files are the specification. The frontend reads them at build time and the scripts validate, simulate and analyse them. This document explains their structure and records the current design decisions.
+The YAML files are the specification. The frontend reads them at build time and the scripts validate, simulate and analyse them. This document explains their structure and records the design decisions for v0.2.
 
 ---
 
-## 1. Test set (`content/test-set.yaml`)
+## 1. The model in one picture
 
-### 1.1 Structure
+```
+            4 AXES (the code)                         3 EXTRA ANGLES (shown alongside)
+ Senses         F Fine-tuned  ↔  S Steady           Daily rhythm   Night owl  ↔ Early bird
+ Stimulation    V Vivid       ↔  Q Quiet            Body signals   Body-tuned ↔ Body-quiet
+ People & mood  A Attuned     ↔  B Buffered         Focus style    Roaming    ↔ Deep focus
+ Change         R Rooted      ↔  O Open
+                 └──── e.g. F Q A R = "The Hearthkeeper" (1 of 16)
 
-| Block | Purpose |
-|---|---|
-| `meta` | id, title, version, status (`draft → pilot → validated`), minimum age, changelog |
-| `presentation` | items per page, fixed shuffle seed, back navigation |
-| `sections` | ordered parts of the questionnaire (`traits`, then `preferences`), each with `order: interleaved | as_listed` and whether attention checks are inserted |
-| `response_scale` | 5-point labelled agreement scale, values 0-4 |
-| `dimensions` | the traits measured (see 1.2) |
-| `items` | the statements (see 1.3) |
-| `attention_checks` | instructed-response items (not scored) |
-| `tasks` | optional behavioural tasks (v0: Go/No-Go) |
+ Senses also has a SENSORY MAP: sound · light · touch & texture · smell & taste · temperature & humidity
+```
 
-### 1.2 Dimension fields
+Every angle is a continuum (0-100 toward its first pole). The code just records which side of the middle you're on, and the report always shows how far.
 
-`id`, `name`, `short` (one line shown in the report), `construct` (definition), `high_pole` / `low_pole`, `associated_with` (informational), `refs` (construct sources), `strengths` / `challenges` (shown in the report for elevated dimensions).
-
-### 1.3 Item fields
-
-| Field | Required | Notes |
-|---|---|---|
-| `id` | ✓ | `DIM-NN` for trait items, `PRF-NN` for preferences. Never reused (G-8.1). |
-| `section` | ✓ | `traits` or `preferences` |
-| `format` | | `likert` (default), `bipolar` (needs `poles`), `choice` (needs `options[].scores`) |
-| `dimension` + `keyed` | for scored likert/bipolar | omit `dimension` for a descriptive-only item |
-| `options[].scores` | for choice | keyed value 0-4 per dimension the item feeds |
-| `text` | ✓ | ≤ 120 chars, original wording (G-4.2, G-4.6) |
-| `topic`, `icon` | preferences | drive the "comfort zone" panel |
-| `facet` | ✓ | sub-aspect covered |
-| `evidence` | ✓ | `level` (established / emerging / exploratory), `basis`, `refs` (G-7.3) |
-| `rationale` | ✓ | why the item measures the construct |
-| `status` | ✓ | draft / pilot / validated / retired |
-| `weight` | | overrides the evidence-level weight. Use only with a documented reason. |
-
-### 1.4 Current inventory (v0.1.0)
-
-**Part 1: traits.** 9 dimensions × 6 items = 54 items, 2 reverse-keyed per dimension (33 %).
-
-| Dim | Items | established | emerging | exploratory | Facets covered |
-|---|---:|---:|---:|---:|---|
-| ATT | 6 | 6 | 0 | 0 | sustained (auditory, passive, effortful), detail, distractibility |
-| IMP | 6 | 5 | 1 | 0 | inner/motor restlessness, verbal and decisional impulsivity, waiting, reflection |
-| EXF | 6 | 6 | 0 | 0 | time, initiation, belongings, planning, prospective memory |
-| SOC | 6 | 4 | 2 | 0 | non-literal language, conversation, style, scripting, emotion reading, implicit rules |
-| SEN | 6 | 5 | 1 | 0 | auditory, tactile, visual, multisensory, olfactory |
-| RTN | 6 | 5 | 1 | 0 | sameness, interests, detail perception, routines, novelty |
-| LIT | 6 | 4 | 2 | 0 | fluency, spelling, letter confusion, oral reading, decoding, skimming |
-| NUM | 6 | 3 | 2 | 1 | arithmetic, subitising, digit sequencing*, applied numeracy, magnitude, facts |
-| MOT | 6 | 6 | 0 | 0 | clumsiness, handwriting, motor learning, fine motor, global, eye-hand |
-
-\* `NUM-03` (digit transposition) is exploratory: no peer-reviewed evidence found, so it is collected but not scored.
-
-**Part 2: everyday preferences ("comfort zone").** 8 items. They describe the environments a person feels best in, and feed a dimension only where research supports the link.
-
-| ID | Topic | Format | Feeds | Evidence | Key sources |
-|---|---|---|---|---|---|
-| PRF-01 | light | bipolar (dim ↔ bright) | SEN (dim = higher) | emerging | [@kooij2014; @simmons2009; @bijlenga2017] |
-| PRF-02 | sound | choice (5 options) | SEN *and* ATT | emerging | [@williams2021; @soderlund2007; @sikstrom2007] |
-| PRF-03 | temperature | likert | SEN | emerging | [@cascio2008; @apa2022] |
-| PRF-04 | humidity | likert | descriptive only | exploratory | none found |
-| PRF-05 | food texture | likert | SEN | emerging | [@cermak2010; @kinnaird2019] |
-| PRF-06 | movement | likert | IMP | emerging | [@sarver2015] |
-| PRF-07 | daily rhythm | bipolar (morning ↔ night) | descriptive only | emerging | [@coogan2017] |
-| PRF-08 | workspace | likert | RTN | established | [@apa2022] |
-
-Design notes:
-- **Sound (PRF-02)** is a choice item because two documented patterns point in opposite directions. Many autistic people have decreased sound tolerance and need silence [@williams2021]. Background noise can improve performance in ADHD, as predicted by the moderate-brain-arousal model [@soderlund2007; @sikstrom2007]. The options map to `SEN` and `ATT` separately.
-- **Humidity (PRF-04)** has no published link to a neurodivergent profile that we could find. Following G-7.4 it is shown in the comfort-zone panel but has weight 0 until pilot data shows whether it carries signal.
-- **Daily rhythm (PRF-07)** has evidence (evening chronotype in ADHD [@coogan2017]) but no matching dimension in v0. It is descriptive for now and a candidate for a future "Daily Rhythm" dimension.
-
-**Attention checks:** 2 (`CHK-01`, `CHK-02`).
-
-**Task `GNG`** (Go/No-Go, 60 trials, 25 % no-go, optional, experimental). Commission errors index response inhibition [@wright2014]; reaction-time variability is among the most robust ADHD-related markers [@kofler2013].
-
-## 2. Type set (`content/type-set.yaml`)
+## 2. Test set (`content/test-set.yaml`)
 
 ### 2.1 Structure
 
-Each type is a **prototype**: an idealised target level on every dimension.
-
-```yaml
-prototype:
-  core:     { ATT: high, IMP: high, EXF: high }   # defines the type (core_weight)
-  expected: { SEN: moderate }                      # supporting levels (peripheral_weight)
-  # every other dimension: meta.default_level (low), peripheral weight
-```
-
-Levels map to numbers in `scoring.yaml → classification.levels` (high 75, moderate 50, low 20). A type with `assignment: fallback` has no prototype. The scoring engine assigns it when nothing fits (see [doc 03 §6](03-scoring-mechanism.md#6-type-classification)).
-
-Content fields: `name`, `mascot`, `palette` (card colours), `tagline`, `associated_with`, `summary`, `strengths`, `challenges`, `support_tips`, `refs`.
-
-### 2.2 Current types (v0.1.0)
-
-| Type | Mascot | Core | Expected | Often associated with | Sources |
-|---|---|---|---|---|---|
-| The Spark | hummingbird | ATT, IMP, EXF high | SEN moderate | ADHD (combined) | [@apa2022; @kessler2005; @sedgwick2019] |
-| The Daydreamer | otter | ATT, EXF high; IMP **low** | – | ADHD (predominantly inattentive) | [@apa2022; @seli2015] |
-| The Deep Diver | octopus | SOC, SEN, RTN high | EXF moderate | autism | [@baroncohen2001; @bensasson2009; @hill2004; @russell2019] |
-| The Kaleidoscope | raccoon | ATT, EXF, SOC, SEN, RTN high | IMP moderate | co-occurring autism + ADHD | [@rong2021; @bijlenga2017; @hull2019] |
-| The Storyteller | fox | LIT high | NUM moderate | dyslexia | [@peterson2012; @landerl2010; @taylor2022] |
-| The Wordsmith | parrot | NUM high | LIT moderate | dyscalculia | [@butterworth2011; @landerl2010] |
-| The Improviser | penguin | MOT high | EXF moderate | dyspraxia / DCD | [@blank2019; @kirby2010] |
-| The Tuner | rabbit | SEN high | RTN moderate | sensory processing sensitivity | [@aron1997; @dunn1997; @panagiotidi2018] |
-| The Navigator | turtle | all dimensions low | – | no elevated pattern | [@lai2017; @haslam2020] |
-| The Mosaic | chameleon | *fallback* | – | elevated traits in an unmatched combination | [@haslam2020] |
-
-Design notes:
-- The **moderate expectations** encode known co-occurrence. Reading and arithmetic difficulties often co-occur [@landerl2010], and executive difficulties accompany autism [@hill2004] and DCD [@blank2019]. A type is not penalised for these co-occurring traits.
-- **The Navigator** carries an explicit caveat: camouflaging can hide traits in self-report, especially in women [@lai2017].
-- **The Mosaic** stops the engine from forcing a poor match. This matters because profiles are dimensional, not discrete [@haslam2020].
-- The prototypes are **expert-set placeholders**. Phase 6 of the roadmap replaces them with profiles from latent profile analysis of pilot data [@spurk2020].
-
-### 2.3 Type-set rules
-
-| Rule | Requirement |
+| Block | Purpose |
 |---|---|
-| **T-1** [auto] | Palette colours are `#RRGGBB`. |
-| **T-2** [auto] | Every `mascot` has an illustration (`src/app/components/mascot-ids.ts` + `Mascot.tsx`). |
-| **T-3** [auto] | Prototype types have ≥ 1 core dimension; every dimension and level referenced exists. |
-| **T-4** [auto] | No two prototypes are identical. |
-| T-5 | `associated_with` starts with "Traits often associated with…" or describes a pattern. It never states a diagnosis. |
-| T-6 | Strengths are "commonly reported" and tips are practical ideas, not treatments (G-7.7). |
-| T-7 | A new or changed prototype must keep simulated recovery ≥ 85 % (`npm run simulate`); confusions above 10 % need a written justification. |
+| `meta` | id, title, version, status, minimum age, changelog |
+| `presentation` | items per page, fixed shuffle seed, back navigation |
+| `sections` | `traits` (interleaved), then `environment` (as listed) |
+| `response_scale` | 5-point labelled agreement scale, values 0-4 |
+| `dimensions` | the 7 angles (§2.2) |
+| `items` | the statements (§2.3) |
+| `attention_checks` | 2 instructed-response items (not scored) |
+| `tasks` | optional Go/No-Go reaction task (feeds Focus style) |
 
-## 3. How to…
+### 2.2 Angle fields
 
-**Add an item.** Pick the next unused ID. Write it per guidelines §4. Fill `facet`, `rationale`, `evidence`. Add any new references. Then run `npm run validate && npm run verify-refs && npm run simulate && npm run docs`, bump the test-set MINOR version and add a changelog line.
+`id`, `role` (`axis` or `angle`), `name`, `question`, `construct`, `refs`, `poles` (exactly 2, each with `letter` (axes only), `name`, `short`, `description`, `strengths`, `watch_outs`, `tips`) and optional `channels` (`id`, `name`, `icon`, `tips.high`, `tips.low`).
 
-**Retire an item.** Set `status: retired` (it disappears from the test and scoring but keeps its ID). Bump the version.
+### 2.3 Item fields
 
-**Add a type.** Add the type (unique id, mascot, palette, prototype, texts, refs). If it needs a new mascot, draw it in `Mascot.tsx` and register it in `mascot-ids.ts`. Run `npm run simulate` and check the confusion matrix (T-7). Bump the type-set version and update `scoring.meta.type_set_version`.
+| Field | Required | Notes |
+|---|---|---|
+| `id` | ✓ | `SNS-01` … for trait items, `ENV-01` … for surroundings items. Never reused. |
+| `section` | ✓ | `traits` or `environment` |
+| `format` | | `likert` (default), `bipolar` (needs `poles`), `choice` (needs `options[].scores`) |
+| `dimension` + `keyed` | scored likert/bipolar | `forward` = toward the angle's **first** pole. Omit `dimension` for descriptive-only items. |
+| `channel` | | sub-score within the angle (Senses channels) |
+| `text`, `facet`, `rationale`, `status` | ✓ | |
+| `evidence` | ✓ | `level`, `basis`, `refs` |
+| `topic`, `icon` | environment items | used by the "ideal surroundings" panel |
 
-**Add a dimension.** Add it to `dimensions` with ≥ 4 (target 6) items and its sources. Consider whether each type's prototype should mention it (the default is low). This is a MAJOR version change.
+### 2.4 Inventory (v0.2.0)
 
-## 4. Known gaps (backlog for v0.2)
+52 scored items, 1 descriptive item, 2 attention checks (≈ 9 minutes).
 
-- No expert content review or cognitive interviews yet (roadmap phases 1-2).
-- Not normed: scores are raw 0-100, not percentiles.
-- Candidate new dimensions: daily rhythm/chronotype, interoception/alexithymia, tics.
-- Preference items are single-item measures. Consider 2-3 items per topic if pilot data shows they carry signal.
-- Cultural adaptation and translation not started (guidelines §10).
+| Angle | Role | Scored items | established | emerging | Keyed toward 2nd pole |
+|---|---|---:|---:|---:|---:|
+| Senses (F/S) | axis | 14 | 6 | 8 | 6 |
+| Stimulation (V/Q) | axis | 9 | 5 | 4 | 4 (+ choice item) |
+| People & mood (A/B) | axis | 8 | 4 | 4 | 4 |
+| Change (R/O) | axis | 8 | 5 | 3 | 3 |
+| Daily rhythm | angle | 4 | 4 | 0 | 1 |
+| Body signals | angle | 4 | 2 | 2 | 1 |
+| Focus style | angle | 6 | 2 | 4 | 3 |
+
+(`ENV-02`, the sound choice item, feeds both Senses and Stimulation, so it is counted in both rows.)
+
+**Senses channels:** sound (SNS-01, SNS-02, ENV-01/02 sound), light (SNS-03, SNS-04, ENV-01), touch & texture (SNS-05, SNS-06, SNS-07 food texture), smell & taste (SNS-08, SNS-09), temperature & humidity (SNS-10, SNS-11, SNS-12 humidity).
+
+**Environment section ("ideal surroundings"):**
+
+| ID | Topic | Format | Feeds |
+|---|---|---|---|
+| ENV-01 | light | bipolar (dimmer ↔ brighter) | Senses / light (dimmer = Fine-tuned) |
+| ENV-02 | sound | choice (5 options) | Senses / sound **and** Stimulation |
+| ENV-03 | temperature | bipolar (cooler ↔ warmer) | descriptive only: a direction, not a sensitivity |
+
+**Design notes**
+- **Humidity is now scored** (SNS-12, *emerging*). Humidity is a classic thermal-comfort factor [@fanger1970] and thermal comfort varies between people [@wang2018]. Sensitivity to humidity specifically is little studied, hence half weight.
+- **Sound (ENV-02)** separates two different reasons people prefer a sound environment: needing silence (noise sensitivity [@weinstein1978]) and using background noise to focus (stimulation seeking [@soderlund2007]).
+- **Either/or items** (STM-08 "night out vs evening in", CHG-08 "plan vs decide each morning", RHY-01) give the test an MBTI feel and are scored like any bipolar item.
+- **Removed in v0.2:** reading, number and motor-coordination items (learning differences, not sensitivities) and all condition-derived items. They remain in git history (v0.1.0).
+
+## 3. Type set (`content/type-set.yaml`)
+
+### 3.1 Families and badges
+
+The first two letters (Senses × Stimulation) define 4 families, each with a mascot. The last two letters appear as badges on the card: **heart** = Attuned, **shield** = Buffered, **sprout** = Rooted, **paper plane** = Open.
+
+| Family | Letters | Mascot | Idea | Sources |
+|---|---|---|---|---|
+| Sanctuary | F Q | rabbit | fine-tuned senses, loves calm | [@aron2012; @lionetti2018] |
+| Kaleidoscope | F V | hummingbird | fine-tuned *and* stimulation-hungry | [@brown2001; @hoyle2002] |
+| Adventure | S V | otter | steady senses, seeks action | [@hoyle2002; @brown2001] |
+| Grounded | S Q | turtle | steady senses, calm pace | [@lionetti2018; @brown2001] |
+
+### 3.2 The 16 types
+
+| Code | Type | Tagline |
+|---|---|---|
+| FQAR | The Hearthkeeper | Creates calm, safe places where people can breathe. |
+| FQAO | The Poet | Feels everything deeply and lets life surprise it. |
+| FQBR | The Artisan | Precise senses, steady hands, a calm workshop. |
+| FQBO | The Naturalist | Quietly observant, curious about what comes next. |
+| FVAR | The Choreographer | Loves intensity, on a well-planned stage. |
+| FVAO | The Spark | All senses on, chasing the next bright idea. |
+| FVBR | The Connoisseur | Seeks rich experiences and savours every detail. |
+| FVBO | The Kaleidoscope | Vivid, changeable and endlessly curious. |
+| SVAR | The Host | Brings people together and keeps good times running. |
+| SVAO | The Free Spirit | Up for anything, and brings everyone along. |
+| SVBR | The Captain | Steady at the helm, even in rough seas. |
+| SVBO | The Explorer | Thrives on new horizons and unpredictable days. |
+| SQAR | The Gardener | Patient care and a well-tended routine. |
+| SQAO | The Companion | Easygoing, warm and happy to go with the flow. |
+| SQBR | The Anchor | Calm, consistent and hard to knock off course. |
+| SQBO | The Navigator | Calm in any weather, open to any course. |
+
+### 3.3 Where the report text comes from
+
+- **Type:** name, tagline and a 2-3 sentence summary of the letter combination (`type-set.yaml`).
+- **Each angle:** description, strengths, watch-outs and tips of the pole you lean toward (`test-set.yaml → poles`). For a *balanced* angle, the report shows both poles. Every claim therefore traces back to one angle and its cited construct.
+- **Ideal surroundings:** channel tips (`channels[].tips`), pole tips, and your direct answers to ENV-01 to ENV-03.
+
+## 4. How to…
+
+**Add an item.** Choose the angle and which pole it points to (`keyed`), and a channel if it's a Senses item. Write it per guidelines §4, then fill `facet`, `rationale` and `evidence`. Then run `npm run validate && npm run verify-refs && npm run simulate && npm run docs`, bump the version and add a changelog line.
+
+**Add a channel.** Add it under the angle's `channels` with tips, then add ≥ 2 items with `channel:` set.
+
+**Rename or re-describe a type.** Edit `type-set.yaml` (PATCH or MINOR version bump). The code itself must not change meaning.
+
+**Add a fifth axis.** Add an angle with `role: axis` and lettered poles, append it to `scoring.yaml → type_code.axes`, and define all 2⁵ = 32 types (rule T-3 enforces this). This is a MAJOR change. Consider instead adding it as an extra angle.
+
+## 5. Known gaps (backlog)
+
+- No expert review, cognitive interviews or pilot data yet (roadmap phases 1-3).
+- Not normed: scores are relative to the scale midpoint, not to other people.
+- Axis independence is assumed, not yet shown. If two axes correlate strongly in the pilot, some types will be rare and the code may need revising.
+- Smell & taste and temperature & humidity rest mostly on *emerging* evidence.
+- Candidate additions: aesthetic sensitivity [@smolewska2006], a vestibular/movement channel, and social energy as a separate angle.

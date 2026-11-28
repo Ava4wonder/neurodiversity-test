@@ -1,14 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
 import { runScoring, type Report } from '../../engine';
-import { content, dimById, itemById, typeById } from '../content';
+import { axes, content, dimById, extraAngles, familyById, itemById, typeById } from '../content';
+import { AxisBar } from '../components/AxisBar';
 import { Cite, EvidenceBadge } from '../components/Citations';
-import { ComfortZone } from '../components/ComfortZone';
-import { DimensionBars } from '../components/DimensionBars';
 import { StatusIcon } from '../components/Icons';
-import { RadarChart } from '../components/RadarChart';
+import { SensoryMap } from '../components/SensoryMap';
+import { Surroundings } from '../components/Surroundings';
 import { TypeCard } from '../components/TypeCard';
-import { TypeMatchBars } from '../components/TypeMatchBars';
 import { downloadJson, downloadSvgAsPng } from '../lib/download';
+import { extraLabels, leanPole } from '../lib/profile';
 import type { SessionState } from '../state';
 
 interface Props {
@@ -18,7 +18,7 @@ interface Props {
   onStart: () => void;
 }
 
-const DIAGNOSES = ['ADHD', 'Autism', 'Dyslexia', 'Dyscalculia', 'Dyspraxia / DCD', 'Other neurodivergence', 'None', 'Prefer not to say'];
+const SELF_ID = ['ADHD', 'Autism', 'Dyslexia', 'Dyspraxia / DCD', 'Highly sensitive (self-identified)', 'Other neurodivergence', 'None', 'Prefer not to say'];
 const AGE_BANDS = ['', '16-17', '18-24', '25-34', '35-44', '45-54', '55-64', '65+'];
 const RULE_LABEL: Record<string, string> = {
   attention_checks: 'Attention checks',
@@ -45,7 +45,7 @@ export function Results({ session, update, onRetake, onStart }: Props) {
     return (
       <div className="narrow card" style={{ textAlign: 'center' }}>
         <h2>No results yet</h2>
-        <p className="muted">Take the test to see your profile, comfort zone and type card.</p>
+        <p className="muted">Take the test to see your sensitivity type, your four angles and your ideal surroundings.</p>
         <button className="btn" onClick={onStart}>
           Go to the start page
         </button>
@@ -54,17 +54,21 @@ export function Results({ session, update, onRetake, onStart }: Props) {
   }
 
   const { classification: cls, validity, dimensions } = report;
-  const type = typeById.get(cls.primaryTypeId)!;
-  const second = cls.secondaryTypeId ? typeById.get(cls.secondaryTypeId) ?? null : null;
-  const elevated = dimensions.filter((d) => d.elevated).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+  const type = cls.typeId ? typeById.get(cls.typeId)! : content.typeSet.types[0];
+  const family = familyById.get(type.family);
+  const neighbour = cls.neighbourTypeId ? typeById.get(cls.neighbourTypeId) : null;
+  const neighbourDim = cls.neighbourAxis ? dimById.get(cls.neighbourAxis) : null;
+  const scoreOf = (id: string) => dimensions.find((d) => d.dimensionId === id)!;
+  const senses = scoreOf('SNS');
   const date = new Date(report.generatedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   const gng = session.tasks.GNG;
+  const balancedAxes = cls.letters.filter((l) => l.borderline).map((l) => dimById.get(l.dimensionId)!);
 
   const downloadCard = async () => {
     if (!cardRef.current) return;
     setBusy(true);
     try {
-      await downloadSvgAsPng(cardRef.current, `type-card-${type.id.toLowerCase()}.png`, 2);
+      await downloadSvgAsPng(cardRef.current, `sensitivity-type-${type.code.toLowerCase()}.png`, 2);
     } finally {
       setBusy(false);
     }
@@ -73,7 +77,7 @@ export function Results({ session, update, onRetake, onStart }: Props) {
   const exportResearch = () =>
     downloadJson(
       {
-        format: 'nd-test-research-export/v1',
+        format: 'nd-test-research-export/v2',
         exportedAt: new Date().toISOString(),
         versions: report.versions,
         presentedOrder: session.presentedOrder,
@@ -82,9 +86,10 @@ export function Results({ session, update, onRetake, onStart }: Props) {
         tasks: session.tasks,
         research: session.research,
         summary: {
-          primaryTypeId: cls.primaryTypeId,
-          secondaryTypeId: cls.secondaryTypeId,
+          code: cls.code,
+          typeId: cls.typeId,
           dimensions: Object.fromEntries(dimensions.map((d) => [d.dimensionId, d.score])),
+          channels: Object.fromEntries(senses.channels.map((c) => [c.channelId, c.score])),
           validity: validity.status,
         },
       },
@@ -123,10 +128,8 @@ export function Results({ session, update, onRetake, onStart }: Props) {
           <TypeCard
             ref={cardRef}
             type={type}
-            dims={dimensions.map((d) => ({ id: d.dimensionId, score: d.score, elevated: d.elevated }))}
-            signature={cls.signature}
-            blendWith={cls.isBlend ? second : null}
-            confidence={cls.confidence.label}
+            axisScores={axes.map((d) => ({ id: d.id, score: scoreOf(d.id).score, borderline: scoreOf(d.id).borderline }))}
+            extras={extraLabels(dimensions)}
             date={date}
             version={report.versions.testSet}
           />
@@ -135,159 +138,173 @@ export function Results({ session, update, onRetake, onStart }: Props) {
               {busy ? 'Preparing…' : 'Download card (PNG)'}
             </button>
             <button className="btn small secondary" onClick={() => window.print()}>
-              Print / save report as PDF
+              Print / save as PDF
             </button>
           </div>
         </div>
         <div>
-          <span className="eyebrow">Your closest profile type</span>
-          <h1 style={{ marginTop: 6 }}>{type.name}</h1>
+          <span className="eyebrow">Your sensitivity type · {family?.name}</span>
+          <h1 style={{ marginTop: 6, marginBottom: 4 }}>{type.name}</h1>
+          <div className="code-letters" aria-label={`Code ${cls.displayCode}`}>
+            {cls.letters.map((l) => {
+              const dim = dimById.get(l.dimensionId)!;
+              return (
+                <div key={l.dimensionId} className={`cl ${l.borderline ? 'balanced' : ''}`}>
+                  <b>{l.borderline ? l.letter.toLowerCase() : l.letter}</b>
+                  <span>{dim.poles[l.poleIndex].name}</span>
+                </div>
+              );
+            })}
+          </div>
           <p style={{ fontSize: '1.15rem' }} className="muted">
             {type.tagline}
           </p>
           <div className="row" style={{ marginBottom: 14 }}>
             <span className="chip accent">{cls.confidence.label}</span>
-            {cls.isBlend && second && <span className="chip">Blend with {second.name}</span>}
-            {cls.usedFallback && second && <span className="chip">Nearest prototype: {second.name}</span>}
             {report.tasksCompleted.length > 0 && <span className="chip">Includes reaction task</span>}
           </div>
           <p>{type.summary}</p>
-          {cls.isBlend && second && (
-            <p className="small">
-              Your profile sits between two types. You also match <b>{second.name}</b> closely: {second.tagline.toLowerCase()}
-            </p>
-          )}
-          <div className="notice small" style={{ margin: '14px 0' }}>
-            <div>
-              <b>{type.associated_with}.</b> This describes a pattern of self-reported traits. It is not a diagnosis.{' '}
-              <Cite refs={type.refs} />
+          {balancedAxes.length > 0 && neighbour && neighbourDim && (
+            <div className="notice small" style={{ margin: '14px 0' }}>
+              <div>
+                <b>Balanced on {balancedAxes.map((d) => d.name).join(' and ')}.</b> You sit close to the middle there, so you have a bit of both poles.
+                On another day you might come out as your neighbour type, <b>{neighbour.name}</b> ({neighbour.code}). Lower-case letters mark balanced angles.
+              </div>
             </div>
-          </div>
-          <div className="small">
-            <span className="muted">Profile signature (elevated dimensions): </span>
-            {cls.signature.length ? (
-              cls.signature.map((id) => (
-                <span key={id} className="chip" style={{ marginRight: 6 }} title={dimById.get(id)?.name}>
-                  {id} · {dimById.get(id)?.name}
-                </span>
-              ))
-            ) : (
-              <span>none above {content.scoring.elevated_threshold}</span>
-            )}
-          </div>
+          )}
+          <p className="small muted">
+            {family?.description} <Cite refs={type.refs} />
+          </p>
         </div>
       </section>
 
-      {/* ------------------------------------------------ profile */}
+      {/* ------------------------------------------------ four angles */}
       <div className="card" style={{ marginTop: 28 }}>
-        <h2>Your dimension profile</h2>
-        <p className="muted small">Higher scores mean more of the trait. Hover over or focus any point for details.</p>
-        <div className="grid-2" style={{ alignItems: 'center' }}>
-          <RadarChart dims={dimensions} elevatedAt={content.scoring.elevated_threshold} />
-          <DimensionBars dims={dimensions} bands={content.scoring.bands} />
-        </div>
+        <h2>Your four angles</h2>
+        <p className="muted small">
+          Each angle is a scale between two poles, and neither end is better. The letter shows which side you lean to; the % shows how far.{' '}
+          <Cite refs={content.scoring.type_code.refs} />
+        </p>
+        {axes.map((dim) => {
+          const d = scoreOf(dim.id);
+          const pole = leanPole(d);
+          return (
+            <div className="angle-panel" key={dim.id}>
+              <AxisBar dim={dim} score={d} />
+              {pole && (
+                <div className="grid-3 small" style={{ marginTop: 14 }}>
+                  <div>
+                    <div className="eyebrow">{d.borderline ? 'A bit of both' : pole.short}</div>
+                    <p style={{ margin: '4px 0 0' }}>{d.borderline ? `You sit near the middle between ${dim.poles[0].name} and ${dim.poles[1].name}. ${dim.poles[0].short} ${dim.poles[1].short}` : pole.description}</p>
+                  </div>
+                  <div>
+                    <div className="eyebrow">Strengths</div>
+                    <ul className="ticks" style={{ marginTop: 4 }}>
+                      {(d.borderline ? [dim.poles[0].strengths[0], dim.poles[1].strengths[0]] : pole.strengths).map((s) => (
+                        <li key={s}>{s}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <div className="eyebrow">Watch out for · Try</div>
+                    <ul className="ticks" style={{ marginTop: 4 }}>
+                      {(d.borderline ? [dim.poles[0].watch_outs[0], dim.poles[1].watch_outs[0]] : pole.watch_outs).map((s) => (
+                        <li key={s}>{s}</li>
+                      ))}
+                      {!d.borderline && <li>{pole.tips[0]}</li>}
+                    </ul>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       <div className="grid-2" style={{ marginTop: 20 }}>
         <div className="card">
-          <h2>How closely you match each type</h2>
-          <p className="muted small">
-            Each type is a prototype profile. Your profile is compared with all of them, and the closer the match, the higher the probability.{' '}
-            {cls.usedFallback && <b>No prototype fitted closely, so you were assigned {type.name}. </b>}
-            <Cite refs={content.scoring.classification.refs} />
-          </p>
-          <TypeMatchBars classification={cls} />
-        </div>
-        <div className="card">
-          <h2>Strengths, challenges &amp; ideas</h2>
-          <h3 style={{ marginTop: 10 }}>Commonly reported strengths</h3>
-          <ul className="ticks small">
-            {type.strengths.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
-          <h3 style={{ marginTop: 16 }}>Common challenges</h3>
-          <ul className="ticks small">
-            {type.challenges.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
-          <h3 style={{ marginTop: 16 }}>Ideas to try</h3>
-          <ul className="ticks small">
-            {type.support_tips.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
-          <p className="tiny muted" style={{ marginTop: 10, marginBottom: 0 }}>
-            Strengths come mostly from qualitative studies of people with this profile and won't apply to everyone. Ideas are practical suggestions, not
-            clinical treatments.
-          </p>
-        </div>
-      </div>
-
-      {/* ------------------------------------------------ comfort zone */}
-      <div className="card" style={{ marginTop: 20 }}>
-        <h2>Your everyday comfort zone</h2>
-        <p className="muted small">
-          Your preferences for light, sound, temperature and more. Where research links a preference to a trait, it adds a small, evidence-weighted amount
-          to that dimension. Otherwise it is shown here only.
-        </p>
-        <ComfortZone responses={session.responses} />
-      </div>
-
-      {/* ------------------------------------------------ elevated dims */}
-      <div className="card" style={{ marginTop: 20 }}>
-        <h2>Your elevated dimensions</h2>
-        {elevated.length === 0 && <p className="muted">No dimension reached the elevated band ({content.scoring.elevated_threshold}+).</p>}
-        <div className="grid-2">
-          {elevated.map((d) => {
-            const dim = dimById.get(d.dimensionId)!;
+          <h2>Three extra angles</h2>
+          <p className="muted small">Not part of your code, but useful for planning your day.</p>
+          {extraAngles.map((dim) => {
+            const d = scoreOf(dim.id);
+            const pole = leanPole(d);
             return (
-              <div key={d.dimensionId} style={{ border: '1px solid var(--line)', borderRadius: 14, padding: 16 }}>
-                <div className="row" style={{ justifyContent: 'space-between' }}>
-                  <h3 style={{ margin: 0 }}>{dim.name}</h3>
-                  <span className="chip">
-                    {d.score} · {d.band?.label}
-                  </span>
-                </div>
-                <p className="small muted" style={{ margin: '6px 0 10px' }}>
-                  {dim.construct}
-                </p>
-                <div className="grid-2" style={{ gap: 12 }}>
-                  <div>
-                    <div className="eyebrow">Strengths</div>
-                    <ul className="ticks small">
-                      {dim.strengths.map((s) => (
-                        <li key={s}>{s}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <div className="eyebrow">Challenges</div>
-                    <ul className="ticks small">
-                      {dim.challenges.map((s) => (
-                        <li key={s}>{s}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-                <p className="tiny muted" style={{ margin: '10px 0 0' }}>
-                  Often associated with: {dim.associated_with.join(', ')}. <Cite refs={dim.refs} />
-                </p>
+              <div key={dim.id} style={{ marginTop: 16 }}>
+                <AxisBar dim={dim} score={d} />
+                {pole && <p className="small muted" style={{ margin: '6px 0 0' }}>{d.borderline ? 'You sit near the middle on this angle.' : pole.description}</p>}
               </div>
             );
           })}
         </div>
+        <div className="card">
+          <h2>Your sensory map</h2>
+          <p className="muted small">
+            Your Senses angle split into five channels. <Cite refs={dimById.get('SNS')?.refs.slice(0, 3)} />
+          </p>
+          <SensoryMap senses={senses} />
+        </div>
       </div>
+
+      <div className="card" style={{ marginTop: 20 }}>
+        <h2>Your ideal surroundings</h2>
+        <p className="muted small">Practical settings that suit your profile, based on your sensory channels, your angles and your direct preference answers.</p>
+        <Surroundings dims={dimensions} responses={session.responses} />
+      </div>
+
+      {cls.supportNote && (
+        <div className="notice small" style={{ marginTop: 20 }}>
+          <div>{content.scoring.support_note.text}</div>
+        </div>
+      )}
 
       {/* ------------------------------------------------ traceability */}
       <div className="card" style={{ marginTop: 20 }}>
         <h2>How your result was calculated</h2>
         <p className="muted small">
-          Every number above can be traced to your answers, the published{' '}
-          <a href="#/method">content files and scoring rules</a>. Test set v{report.versions.testSet} · type set v{report.versions.typeSet} · scoring v
-          {report.versions.scoring}.
+          Every number above traces back to your answers and the published <a href="#/method">content files and scoring rules</a>. Test set v
+          {report.versions.testSet} · type set v{report.versions.typeSet} · scoring v{report.versions.scoring}.
         </p>
+
+        <details className="disclose">
+          <summary>From scores to your code ({cls.displayCode})</summary>
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Angle</th>
+                  <th className="num">Score (→ first pole)</th>
+                  <th>Letter</th>
+                  <th className="num">Clarity</th>
+                  <th>Band</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cls.letters.map((l) => {
+                  const d = scoreOf(l.dimensionId);
+                  const dim = dimById.get(l.dimensionId)!;
+                  return (
+                    <tr key={l.dimensionId}>
+                      <td>
+                        {dim.name} ({dim.poles[0].letter}/{dim.poles[1].letter})
+                      </td>
+                      <td className="num">{d.score ?? '–'}</td>
+                      <td>
+                        <b>{l.borderline ? l.letter.toLowerCase() : l.letter}</b> {dim.poles[l.poleIndex].name}
+                      </td>
+                      <td className="num">{d.clarity ?? '–'}</td>
+                      <td>{d.clarityBand?.label}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p className="tiny muted">
+              Letter = first pole if score ≥ {content.scoring.type_code.midpoint}. Clarity = distance from the midpoint, 0–100. Balanced if clarity &lt;{' '}
+              {content.scoring.type_code.borderline_clarity} (within ±{content.scoring.type_code.borderline_clarity / 2} points), which is roughly the measurement
+              error. The neighbour type flips your least-clear angle.
+            </p>
+          </div>
+        </details>
 
         <details className="disclose">
           <summary>Response quality checks</summary>
@@ -313,35 +330,33 @@ export function Results({ session, update, onRetake, onStart }: Props) {
           </div>
         </details>
 
-        <details className="disclose">
-          <summary>Reaction task</summary>
-          <div>
-            {gng ? (
+        {gng && (
+          <details className="disclose">
+            <summary>Reaction task</summary>
+            <div>
               <table className="data">
                 <tbody>
                   <tr>
-                    <td>False alarms on the red square (commission rate)</td>
-                    <td className="num">{(gng.commission_rate * 100).toFixed(0)}%</td>
-                  </tr>
-                  <tr>
                     <td>Missed green circles (omission rate)</td>
                     <td className="num">{(gng.omission_rate * 100).toFixed(0)}%</td>
+                  </tr>
+                  <tr>
+                    <td>Reaction-time variability (CV)</td>
+                    <td className="num">{gng.rt_cv.toFixed(2)}</td>
                   </tr>
                   <tr>
                     <td>Mean reaction time</td>
                     <td className="num">{gng.rt_mean_ms} ms</td>
                   </tr>
                   <tr>
-                    <td>Reaction-time variability (CV)</td>
-                    <td className="num">{gng.rt_cv.toFixed(2)}</td>
+                    <td>Responses to the red square (commission rate, not scored)</td>
+                    <td className="num">{(gng.commission_rate * 100).toFixed(0)}%</td>
                   </tr>
                 </tbody>
               </table>
-            ) : (
-              <p className="small muted">{session.taskSkipped ? 'You skipped the reaction task, so results use the questionnaire only.' : 'Not completed.'}</p>
-            )}
-          </div>
-        </details>
+            </div>
+          </details>
+        )}
 
         {dimensions.map((d) => {
           const dim = dimById.get(d.dimensionId)!;
@@ -350,7 +365,7 @@ export function Results({ session, update, onRetake, onStart }: Props) {
               <summary>
                 {dim.name}: {d.score ?? 'insufficient data'}{' '}
                 <span className="muted small" style={{ fontWeight: 400 }}>
-                  ({d.answered}/{d.total} scored items answered)
+                  (toward {dim.poles[0].name}; {d.answered}/{d.total} items answered)
                 </span>
               </summary>
               <div className="table-wrap">
@@ -373,7 +388,11 @@ export function Results({ session, update, onRetake, onStart }: Props) {
                           <td>{t.itemId}</td>
                           <td>
                             {it.text}
-                            {t.keying === 'reverse' && <span className="tiny muted"> (reverse-keyed)</span>}
+                            <span className="tiny muted">
+                              {' '}
+                              (points toward {t.keying === 'reverse' ? dim.poles[1].name : t.keying === 'option' ? 'option score' : dim.poles[0].name}
+                              {t.channel ? ` · ${t.channel}` : ''})
+                            </span>
                           </td>
                           <td>
                             <EvidenceBadge level={t.evidence} />
@@ -387,7 +406,7 @@ export function Results({ session, update, onRetake, onStart }: Props) {
                   </tbody>
                 </table>
                 <p className="tiny muted">
-                  Questionnaire score = 100 × weighted mean of keyed answers / 4 = <b>{d.questionnaireScore ?? 'n/a'}</b>
+                  Score = 100 × weighted mean of keyed answers / 4 = <b>{d.questionnaireScore ?? 'n/a'}</b>
                   {d.taskContributions.length > 0 &&
                     `; blended with task metrics (${d.taskContributions.map((t) => `${t.metric} → ${t.taskScore.toFixed(0)} × ${t.weight}`).join(', ')}) = ${d.score}`}
                   .
@@ -396,75 +415,22 @@ export function Results({ session, update, onRetake, onStart }: Props) {
             </details>
           );
         })}
-
-        <details className="disclose">
-          <summary>Distance to each type prototype</summary>
-          <div className="table-wrap">
-            <table className="data">
-              <thead>
-                <tr>
-                  <th>Type</th>
-                  {content.testSet.dimensions.map((d) => (
-                    <th key={d.id} className="num">
-                      {d.id}
-                    </th>
-                  ))}
-                  <th className="num">Distance</th>
-                  <th className="num">Fit</th>
-                  <th className="num">p</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>
-                    <b>You</b>
-                  </td>
-                  {dimensions.map((d) => (
-                    <td key={d.dimensionId} className="num">
-                      <b>{d.score ?? '–'}</b>
-                    </td>
-                  ))}
-                  <td colSpan={3} />
-                </tr>
-                {cls.matches.map((m) => (
-                  <tr key={m.typeId}>
-                    <td>{typeById.get(m.typeId)?.name}</td>
-                    {m.perDimension.map((p) => (
-                      <td key={p.dimensionId} className="num" style={{ fontWeight: p.weight >= 1 ? 700 : 400 }}>
-                        {p.target}
-                      </td>
-                    ))}
-                    <td className="num">{m.distance.toFixed(1)}</td>
-                    <td className="num">{m.fit.toFixed(2)}</td>
-                    <td className="num">{(m.probability * 100).toFixed(0)}%</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="tiny muted">
-              Bold targets are core dimensions (weight {content.scoring.classification.core_weight}); others are peripheral (weight{' '}
-              {content.scoring.classification.peripheral_weight}). Distance = weighted RMS difference; fit = 1 − distance/100; p = softmax(−distance /{' '}
-              {content.scoring.classification.temperature}). Fallback to {content.scoring.classification.fallback.type} if best fit &lt;{' '}
-              {content.scoring.classification.min_fit}.
-            </p>
-          </div>
-        </details>
       </div>
 
       {/* ------------------------------------------------ research export */}
       <div className="card no-print" style={{ marginTop: 20 }}>
         <h2>Help improve the test (optional)</h2>
         <p className="small muted">
-          The test gets more trustworthy as we collect pilot data. You can download an anonymous export of your answers to share with the research team. The
-          optional questions below only go into that file. Nothing is uploaded automatically.
+          The test becomes more trustworthy as we collect pilot data. You can download an anonymous export of your answers to share with the research
+          team. The optional questions below only go into that file. Nothing is uploaded automatically.
         </p>
         <div className="grid-2">
           <div>
             <div className="eyebrow" style={{ marginBottom: 6 }}>
-              Formal diagnoses you have received (optional)
+              Do any of these describe you? (optional, diagnosed or self-identified)
             </div>
             <div className="row" style={{ gap: 8 }}>
-              {DIAGNOSES.map((dx) => (
+              {SELF_ID.map((dx) => (
                 <label key={dx} className="chip" style={{ cursor: 'pointer', fontWeight: 400 }}>
                   <input type="checkbox" checked={session.research.diagnoses.includes(dx)} onChange={() => toggleDx(dx)} style={{ accentColor: 'var(--accent)' }} />
                   {dx}
@@ -499,13 +465,17 @@ export function Results({ session, update, onRetake, onStart }: Props) {
           <button className="btn ghost" onClick={onRetake}>
             Retake the test
           </button>
+          <a className="btn ghost" href="#/types">
+            Explore all 16 types
+          </a>
         </div>
       </div>
 
       <div className="notice small" style={{ marginTop: 20 }}>
         <div>
-          <b>Next steps.</b> If these traits affect your work, study or wellbeing, consider talking to a doctor or a licensed psychologist about a formal
-          assessment. Bring this report along as a starting point for the conversation. If you're in distress, contact your local emergency or crisis service.
+          <b>About this profile.</b> It describes everyday sensitivities and preferences; it is not a diagnosis and no type is better than another. If
+          sensitivities make work, study or daily life hard, an occupational therapist, psychologist or doctor can help. If you're in distress, contact
+          your local emergency or crisis service.
         </div>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import type { Palette } from '../../engine';
 
 // Hand-drawn SVG mascots, 200x200 viewBox, tinted with the type palette.
@@ -73,13 +74,14 @@ function body(mascot: string, p: Palette) {
     case 'otter':
       return (
         <g>
-          <g fill={c2}>
-            <circle cx={150} cy={36} r={13} />
-            <circle cx={166} cy={30} r={10} />
-            <circle cx={136} cy={44} r={6} />
-            <circle cx={128} cy={56} r={3.5} />
+          <g stroke="#7FB6E6" strokeWidth={4} fill="none" strokeLinecap="round" opacity={0.85}>
+            <path d="M10 190 Q26 180 42 190 T74 190" />
+            <path d="M126 190 Q142 180 158 190 T190 190" />
           </g>
-          <Sparkle x={160} y={33} s={5} color={WHITE} />
+          <circle cx={30} cy={60} r={6} fill="#7FB6E6" opacity={0.8} />
+          <circle cx={168} cy={44} r={8} fill="#7FB6E6" opacity={0.8} />
+          <circle cx={180} cy={66} r={4} fill="#7FB6E6" opacity={0.8} />
+          <Sparkle x={42} y={36} s={7} color={c2} />
           <ellipse cx={100} cy={172} rx={52} ry={30} fill={c1} />
           <ellipse cx={100} cy={176} rx={32} ry={20} fill={WHITE} opacity={0.75} />
           <circle cx={58} cy={70} r={12} fill={c1} />
@@ -88,8 +90,8 @@ function body(mascot: string, p: Palette) {
           <circle cx={142} cy={70} r={6} fill={c2} />
           <circle cx={100} cy={104} r={52} fill={c1} />
           <ellipse cx={100} cy={128} rx={30} ry={20} fill={WHITE} opacity={0.85} />
-          <Eye x={80} y={98} r={9} ink={ink} dx={1} dy={-3} />
-          <Eye x={120} y={98} r={9} ink={ink} dx={1} dy={-3} />
+          <Eye x={80} y={98} r={9} ink={ink} dx={1} />
+          <Eye x={120} y={98} r={9} ink={ink} dx={1} />
           <path d="M93 116 Q100 112 107 116 Q104 123 100 124 Q96 123 93 116 Z" fill={ink} />
           <Smile x={100} y={129} w={12} ink={ink} />
           <g stroke={ink} strokeWidth={2} strokeLinecap="round" opacity={0.5}>
@@ -292,6 +294,43 @@ function body(mascot: string, p: Palette) {
     default:
       return <circle cx={100} cy={100} r={60} fill={c1} />;
   }
+}
+
+/** Small badge drawn next to a mascot: People & mood (heart/shield) and Change (sprout/plane). */
+export function Accessory({ kind, x, y, size = 34, color, ink }: { kind: string; x: number; y: number; size?: number; color: string; ink: string }) {
+  const s = size / 24;
+  let path: ReactElement;
+  switch (kind) {
+    case 'heart':
+      path = <path d="M12 20.5s-7.5-4.6-9.3-9.2C1.5 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.9 1.3-1.8 2.9-2.9 4.9-2.9 3.5 0 5.6 3.5 4.4 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z" fill={color} />;
+      break;
+    case 'shield':
+      path = <path d="M12 2.5 20 5.5v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6l8-3Z" fill={color} />;
+      break;
+    case 'sprout':
+      path = (
+        <g>
+          <path d="M12 21v-9" stroke={ink} strokeWidth={2} strokeLinecap="round" />
+          <path d="M12 13c0-4-3-7-8-7 0 4 3 7 8 7Z" fill={color} />
+          <path d="M12 11c0-3.5 2.6-6 7-6 0 3.5-2.6 6-7 6Z" fill={color} />
+          <path d="M7 21h10" stroke={ink} strokeWidth={2} strokeLinecap="round" />
+        </g>
+      );
+      break;
+    default: // plane
+      path = (
+        <g>
+          <path d="M2.5 11 21 3.5 15 20.5l-3.6-6.6L2.5 11Z" fill={color} />
+          <path d="M11.4 13.9 21 3.5" stroke={ink} strokeWidth={1.5} strokeOpacity={0.5} />
+        </g>
+      );
+  }
+  return (
+    <g transform={`translate(${x - size / 2} ${y - size / 2}) scale(${s})`}>
+      <circle cx={12} cy={12} r={13.5} fill="#FFFFFF" opacity={0.92} />
+      {path}
+    </g>
+  );
 }
 
 export function Mascot({ mascot, palette, size = 160, asGroup = false, title }: Props) {

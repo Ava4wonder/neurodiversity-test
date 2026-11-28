@@ -54,6 +54,53 @@ export function TopicIcon({ name, size = 22 }: { name?: string; size?: number })
           <path {...P} d="M3 10h18M5 10v10M19 10v10M8 10V6h8v4M10 6V4h4v2" />
         </svg>
       );
+    case 'touch':
+      return (
+        <svg {...s}>
+          <path {...P} d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11.5v-2a1.5 1.5 0 0 1 3 0V12M14 10.5a1.5 1.5 0 0 1 3 0V12M17 11.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.8-2.4L5 15.5a1.6 1.6 0 0 1 2.6-1.9L8 14" />
+        </svg>
+      );
+    case 'smell':
+      return (
+        <svg {...s}>
+          <path {...P} d="M12 21c-3.5 0-6-2.5-6-6 0-4 3-6 3-10 2 1.5 3 3.5 3 5.5C13 9 14 7.5 14 6c2.5 2 4 5 4 8.5 0 3.8-2.5 6.5-6 6.5Z" />
+        </svg>
+      );
+    case 'pace':
+      return (
+        <svg {...s}>
+          <path {...P} d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 9v4l2.5 2.5M10 2h4" />
+        </svg>
+      );
+    case 'people':
+      return (
+        <svg {...s}>
+          <circle {...P} cx="9" cy="8" r="3.2" />
+          <path {...P} d="M3 20c.6-3.6 3-5.5 6-5.5s5.4 1.9 6 5.5M16 5a3 3 0 0 1 0 6M18 14.5c1.7.8 2.7 2.6 3 5.5" />
+        </svg>
+      );
+    case 'plans':
+      return (
+        <svg {...s}>
+          <rect {...P} x="3.5" y="5" width="17" height="15" rx="2.5" />
+          <path {...P} d="M3.5 10h17M8 3v4M16 3v4M8 14h3" />
+        </svg>
+      );
+    case 'body':
+      return (
+        <svg {...s}>
+          <path {...P} d="M12 20s-7-4.3-8.7-8.6C2.2 8.4 4.1 5 7.4 5c1.9 0 3.4 1 4.6 2.7C13.2 6 14.7 5 16.6 5c3.3 0 5.2 3.4 4.1 6.4C19 15.7 12 20 12 20Z" />
+          <path {...P} d="M7 12h2.5l1.5-2.5 2 5 1.5-2.5H17" />
+        </svg>
+      );
+    case 'focus':
+      return (
+        <svg {...s}>
+          <circle {...P} cx="12" cy="12" r="8.5" />
+          <circle {...P} cx="12" cy="12" r="4.5" />
+          <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+        </svg>
+      );
     default:
       return (
         <svg {...s}>

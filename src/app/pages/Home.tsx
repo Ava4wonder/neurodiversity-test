@@ -1,5 +1,5 @@
 import { activeItems, itemDimensions, itemWeight } from '../../engine';
-import { content } from '../content';
+import { axes, content, extraAngles } from '../content';
 import { Mascot } from '../components/Mascot';
 import type { SessionState } from '../state';
 
@@ -23,16 +23,19 @@ export function Home({ session, onConsent, onStart, onResume, hasProgress, hasRe
     <div>
       <section className="hero">
         <div className="mascot-parade" aria-hidden>
-          {typeSet.types.map((t) => (
-            <div className="m" key={t.id} style={{ background: t.palette.background }}>
-              <Mascot mascot={t.mascot} palette={t.palette} size={56} />
-            </div>
-          ))}
+          {typeSet.families.map((f) => {
+            const t = typeSet.types.find((x) => x.family === f.id)!;
+            return (
+              <div className="m" key={f.id} style={{ background: t.palette.background, width: 84, height: 84 }}>
+                <Mascot mascot={f.mascot} palette={t.palette} size={74} />
+              </div>
+            );
+          })}
         </div>
-        <h1 style={{ marginTop: 28 }}>{testSet.meta.title}</h1>
+        <h1 style={{ marginTop: 26 }}>{testSet.meta.title}</h1>
         <p className="lead">
-          Discover how your mind works across {testSet.dimensions.length} neurodivergent trait dimensions and your everyday comfort zone. You get a visual
-          report and a cartoon type card.
+          {testSet.meta.subtitle}. Find out how you respond to sound, light, texture, temperature, stimulation, people and change, and get one of 16
+          sensitivity types with a cartoon type card.
         </p>
         <div className="row" style={{ justifyContent: 'center' }}>
           {hasResults && (
@@ -45,67 +48,78 @@ export function Home({ session, onConsent, onStart, onResume, hasProgress, hasRe
               Resume where I left off
             </button>
           )}
+          <a className="btn ghost" href="#/types">
+            See all 16 types
+          </a>
         </div>
       </section>
 
-      <div className="grid-3" style={{ margin: '28px 0' }}>
+      <div className="card" style={{ margin: '28px 0' }}>
+        <h2>Four angles, one code</h2>
+        <p className="small muted">Like other personality-type tests, your result looks at you from several angles. Neither end of any angle is better.</p>
+        <div className="grid-2">
+          {axes.map((dim) => (
+            <div key={dim.id} className="row" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+              <div style={{ display: 'flex', gap: 4 }}>
+                {dim.poles.map((p) => (
+                  <span key={p.name} className="axis-letter" data-on="true" style={{ width: 30, height: 30, fontSize: '1rem' }}>
+                    {p.letter}
+                  </span>
+                ))}
+              </div>
+              <div>
+                <b>{dim.name}</b>: {dim.poles[0].name} ↔ {dim.poles[1].name}
+                <div className="small muted">{dim.question}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="small muted" style={{ marginTop: 14, marginBottom: 0 }}>
+          Plus {extraAngles.map((d) => d.name.toLowerCase()).join(', ')}, a sensory map (sound, light, touch, smell and taste, temperature and humidity)
+          and your ideal surroundings.
+        </p>
+      </div>
+
+      <div className="grid-3" style={{ margin: '20px 0' }}>
         <div className="card">
           <div className="stat">~{testSet.meta.estimated_minutes} min</div>
-          <div className="muted small">
-            {items.length} statements + an optional 90-second reaction task
-          </div>
+          <div className="muted small">{items.length} statements, plus an optional 90-second reaction game</div>
         </div>
         <div className="card">
           <div className="stat">{scored} scored</div>
-          <div className="muted small">
-            items, each tagged established / emerging / exploratory evidence, with citations
-          </div>
+          <div className="muted small">statements, each tagged with its evidence level and sources</div>
         </div>
         <div className="card">
           <div className="stat">{references.references.length} sources</div>
           <div className="muted small">
-            cited ({withDoi} with DOIs checked against Crossref). See <a href="#/method">Method &amp; evidence</a>
+            cited, {withDoi} DOIs checked against Crossref. See <a href="#/method">Method &amp; evidence</a>
           </div>
         </div>
       </div>
 
       <div className="grid-2">
-        <div className="card steps">
-          <h2>How it works</h2>
-          <div className="step" style={{ marginBottom: 14 }}>
-            <b>Answer {items.length} short statements</b>
-            <div className="muted small">About attention, energy, planning, social cues, senses, routines, reading, numbers and movement. Then your preferred light, sound, temperature and more.</div>
-          </div>
-          <div className="step" style={{ marginBottom: 14 }}>
-            <b>Optional: a quick reaction task</b>
-            <div className="muted small">A 90-second Go/No-Go game adds a behavioural measure of attention and impulse control. You can skip it.</div>
-          </div>
-          <div className="step">
-            <b>Get your report and type card</b>
-            <div className="muted small">
-              Your closest of {typeSet.types.length} profile types, your dimension profile, comfort zone, strengths, tips, and the full calculation behind every number.
-            </div>
-          </div>
+        <div className="card">
+          <h2>Who is this for?</h2>
+          <ul className="ticks small">
+            <li>People who feel a bit different: easily overloaded by noise or crowds, picky about textures or temperature, bored quickly, or drained by other people's moods.</li>
+            <li>People who don't meet, and aren't looking for, a diagnosis, but want to understand their sensitivities and shape their surroundings.</li>
+            <li>Anyone curious. Sensitivity is a normal trait that everyone has to some degree.</li>
+          </ul>
         </div>
-
         <div className="card">
           <h2>Before you begin</h2>
           <ul className="ticks small" style={{ marginBottom: 16 }}>
             <li>
-              <b>This is not a diagnosis.</b> It's a self-reflection tool based on published research. Only a qualified professional can diagnose ADHD, autism,
-              dyslexia, dyscalculia or dyspraxia.
+              <b>This is not a diagnosis</b> and no type is better than another.
             </li>
-            <li>Neurodivergent traits are differences, not deficits. Every type describes strengths as well as challenges.</li>
             <li>Your answers stay in this browser. Nothing is sent to a server.</li>
             <li>
-              This is version {testSet.meta.version} (<i>{testSet.meta.status}</i>). Scores are not yet normed against a population.
+              Version {testSet.meta.version} (<i>{testSet.meta.status}</i>). Not yet compared with population norms.
             </li>
           </ul>
           <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 16, cursor: 'pointer' }}>
-            <input type="checkbox" checked={session.consent} onChange={(e) => onConsent(e.target.checked)} style={{ width: 20, height: 20, marginTop: 3, accentColor: 'var(--accent)' }} />
-            <span>
-              I am {testSet.meta.min_age} or older and understand this is a self-reflection tool, not a medical or psychological diagnosis.
-            </span>
+            <input type="checkbox" checked={session.consent} onChange={(e) => onConsent(e.target.checked)} style={{ width: 20, height: 20, marginTop: 3, accentColor: 'var(--accent)', flex: 'none' }} />
+            <span>I am {testSet.meta.min_age} or older and understand this is a self-reflection tool, not a diagnosis.</span>
           </label>
           <button className="btn" disabled={!session.consent} onClick={onStart} style={{ width: '100%' }}>
             {hasProgress ? 'Start again from the beginning' : 'Start the test'}

@@ -10,7 +10,8 @@
  *   - corrected item-total correlations (flag < .30)
  *   - item means / SDs / floor-ceiling effects
  *   - dimension inter-correlations
- *   - type distribution, and type x self-reported diagnosis (if provided)
+ *   - type distribution and share of balanced angles
+ *   - mean angle scores by self-reported neurodivergence (if provided)
  * Exports flagged "invalid" by the validity rules are excluded.
  */
 import { readdirSync, readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
@@ -128,14 +129,22 @@ const corrRows = dimIds.map((a) => `| **${a}** | ${dimIds.map((b) => (a === b ? 
 
 // types
 const typeCounts = new Map<string, number>();
-valid.forEach((s) => typeCounts.set(s.report.classification.primaryTypeId, (typeCounts.get(s.report.classification.primaryTypeId) ?? 0) + 1));
-const typeRows = content.typeSet.types.map((t) => `| ${t.id} | ${typeCounts.get(t.id) ?? 0} | ${n ? (((typeCounts.get(t.id) ?? 0) / n) * 100).toFixed(0) : 0}% |`);
+valid.forEach((s) => {
+  const id = s.report.classification.typeId ?? 'unclassified';
+  typeCounts.set(id, (typeCounts.get(id) ?? 0) + 1);
+});
+const balancedShare = valid.filter((s) => s.report.classification.borderlineCount > 0).length / (n || 1);
+const typeRows = content.typeSet.types.map((t) => `| ${t.code} | ${t.name} | ${typeCounts.get(t.id) ?? 0} | ${n ? (((typeCounts.get(t.id) ?? 0) / n) * 100).toFixed(0) : 0}% |`);
 
 const withDx = valid.filter((s) => s.e.research?.diagnoses?.length);
 const dxSet = [...new Set(withDx.flatMap((s) => s.e.research!.diagnoses!))].sort();
 const dxRows = dxSet.map((dx) => {
   const group = withDx.filter((s) => s.e.research!.diagnoses!.includes(dx));
-  return `| ${dx} | ${group.length} | ${content.typeSet.types.map((t) => group.filter((s) => s.report.classification.primaryTypeId === t.id).length || '·').join(' | ')} |`;
+  const mean = (id: string) => {
+    const xs = group.map((s) => s.report.dimensions.find((d) => d.dimensionId === id)?.score).filter((v): v is number => typeof v === 'number');
+    return xs.length ? (xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(0) : 'n/a';
+  };
+  return `| ${dx} | ${group.length} | ${dimIds.map(mean).join(' | ')} |`;
 });
 
 const md = `# Item & scale analysis
@@ -161,13 +170,17 @@ ${corrRows.join('\n')}
 
 ## 3. Type distribution
 
-| Type | n | % |
-|---|---:|---:|
+Share of respondents with at least one balanced (near-midpoint) angle: ${(balancedShare * 100).toFixed(0)}%.
+
+| Code | Type | n | % |
+|---|---|---:|---:|
 ${typeRows.join('\n')}
 
-## 4. Type x self-reported diagnosis
+## 4. Mean angle scores by self-reported neurodivergence (optional research field)
 
-${withDx.length ? `Respondents who reported at least one diagnosis: ${withDx.length}.\n\n| Diagnosis | n | ${content.typeSet.types.map((t) => t.id).join(' | ')} |\n|---|---:|${content.typeSet.types.map(() => '---:').join('|')}|\n${dxRows.join('\n')}` : 'No diagnosis information in the exports.'}
+Used to explore how sensitivity profiles relate to neurodivergence. This is not a diagnostic analysis.
+
+${withDx.length ? `Respondents who reported at least one item: ${withDx.length}.\n\n| Self-report | n | ${dimIds.join(' | ')} |\n|---|---:|${dimIds.map(() => '---:').join('|')}|\n${dxRows.join('\n')}` : 'No self-reported neurodivergence information in the exports.'}
 `;
 mkdirSync('reports', { recursive: true });
 writeFileSync('reports/item-analysis.md', md);

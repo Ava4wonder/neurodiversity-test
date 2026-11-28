@@ -1,16 +1,9 @@
-// Typed shapes of the three content files (content/*.yaml) and of engine outputs.
+// Typed shapes of the content files (content/*.yaml) and of engine outputs.
 
-export type Level = 'high' | 'moderate' | 'low';
 export type Keying = 'forward' | 'reverse';
 export type ItemStatus = 'draft' | 'pilot' | 'validated' | 'retired';
 export type ItemFormat = 'likert' | 'bipolar' | 'choice';
 export type EvidenceLevel = 'established' | 'emerging' | 'exploratory';
-
-export interface Evidence {
-  level: EvidenceLevel;
-  refs: string[];
-  basis: string;
-}
 
 export interface ChangelogEntry {
   version: string;
@@ -18,23 +11,51 @@ export interface ChangelogEntry {
   summary: string;
 }
 
+export interface Evidence {
+  level: EvidenceLevel;
+  refs: string[];
+  basis: string;
+}
+
 // ---------------------------------------------------------------- test set
-export interface Dimension {
-  id: string;
+export interface Pole {
+  /** one letter, used in the type code (required for axes) */
+  letter?: string;
   name: string;
   short: string;
-  construct: string;
-  high_pole: string;
-  low_pole: string;
-  associated_with: string[];
-  refs: string[];
+  description: string;
   strengths: string[];
-  challenges: string[];
+  watch_outs: string[];
+  tips: string[];
+}
+
+export interface Channel {
+  id: string;
+  name: string;
+  icon: string;
+  /** environment tips: high = toward the first pole, low = toward the second */
+  tips: { high: string; low: string };
+}
+
+/**
+ * A bipolar dimension. Scores run 0-100 toward the FIRST pole
+ * (100 = fully first pole, 0 = fully second pole, 50 = midpoint).
+ * role "axis": part of the type code; role "angle": shown alongside it.
+ */
+export interface Dimension {
+  id: string;
+  role: 'axis' | 'angle';
+  name: string;
+  question: string;
+  construct: string;
+  refs: string[];
+  poles: [Pole, Pole];
+  channels?: Channel[];
 }
 
 export interface ChoiceOption {
   label: string;
-  /** keyed value (on the response scale) per dimension */
+  /** keyed value (on the response scale, toward the first pole) per dimension */
   scores: Record<string, number>;
 }
 
@@ -44,7 +65,10 @@ export interface Item {
   format?: ItemFormat; // default 'likert'
   /** likert/bipolar: the dimension scored. Omitted = descriptive only. */
   dimension?: string;
+  /** forward = agreeing (or a higher value) moves toward the dimension's FIRST pole */
   keyed?: Keying;
+  /** sub-score within the dimension (e.g. sound, light) */
+  channel?: string;
   text: string;
   poles?: [string, string];
   options?: ChoiceOption[];
@@ -54,7 +78,6 @@ export interface Item {
   evidence: Evidence;
   rationale: string;
   status: ItemStatus;
-  /** explicit weight overrides the evidence-level weight */
   weight?: number;
 }
 
@@ -99,6 +122,7 @@ export interface TestSet {
   meta: {
     id: string;
     title: string;
+    subtitle: string;
     version: string;
     status: string;
     language: string;
@@ -135,23 +159,28 @@ export interface Palette {
   ink: string;
 }
 
-export interface TypeDef {
+export interface Family {
   id: string;
   name: string;
+  /** the letters (per axis) that define the family */
+  letters: Record<string, string>;
   mascot: string;
+  description: string;
+  refs: string[];
+}
+
+export interface TypeDef {
+  id: string;
+  /** letter code, one letter per axis in scoring.type_code.axes order */
+  code: string;
+  family: string;
+  name: string;
   palette: Palette;
   tagline: string;
-  associated_with: string;
-  assignment: 'prototype' | 'fallback';
-  refs: string[];
-  prototype?: {
-    core: Record<string, Level>;
-    expected: Record<string, Level>;
-  };
   summary: string;
-  strengths: string[];
-  challenges: string[];
-  support_tips: string[];
+  refs: string[];
+  /** optional override of the family mascot */
+  mascot?: string;
 }
 
 export interface TypeSet {
@@ -159,9 +188,9 @@ export interface TypeSet {
     version: string;
     status: string;
     test_set_version: string;
-    default_level: Level;
     changelog: ChangelogEntry[];
   };
+  families: Family[];
   types: TypeDef[];
 }
 
@@ -194,30 +223,32 @@ export interface ScoringConfig {
     min_answered_ratio: number;
     decimals: number;
   };
+  channel_scoring: { min_items: number };
   task_integration: {
     enabled: boolean;
     refs: string[];
     contributions: TaskContribution[];
     min_valid_go_trials: number;
   };
-  bands: Band[];
-  elevated_threshold: number;
+  type_code: {
+    method: 'axis_letters';
+    axes: string[];
+    midpoint: number;
+    borderline_clarity: number;
+    clarity_bands: Band[];
+    refs: string[];
+  };
+  channel_bands: Band[];
+  support_note: {
+    min_axis_score: Record<string, number>;
+    min_channels_high: number;
+    channel_high_score: number;
+    text: string;
+  };
   norms: {
     status: string;
     sample: unknown;
     dimensions: Record<string, { mean: number; sd: number }>;
-  };
-  classification: {
-    method: 'weighted_prototype_distance';
-    refs: string[];
-    levels: Record<Level, number>;
-    core_weight: number;
-    peripheral_weight: number;
-    temperature: number;
-    min_fit: number;
-    fallback: { type: string; requires_elevated: boolean };
-    blend_margin: number;
-    confidence: { id: string; label: string; min_probability: number }[];
   };
   validity: {
     refs: string[];
@@ -266,9 +297,9 @@ export interface Content {
 }
 
 // ---------------------------------------------------------------- session & results
-/** Answers keyed by item or attention-check id. Value is on the response scale. */
+/** Answers keyed by item or attention-check id. Value is on the response scale (or option index). */
 export type Responses = Record<string, number>;
-/** Milliseconds spent on each item or page, keyed by item id. */
+/** Milliseconds spent on each item, keyed by item id. */
 export type Timings = Record<string, number>;
 
 export interface GoNoGoMetrics {
@@ -286,7 +317,6 @@ export type TaskResults = Record<string, GoNoGoMetrics | undefined>;
 export interface Session {
   responses: Responses;
   timings?: Timings;
-  /** Order in which items were presented (for straight-lining detection). */
   presentedOrder?: string[];
   tasks?: TaskResults;
 }
@@ -294,6 +324,7 @@ export interface Session {
 export interface ItemTrace {
   itemId: string;
   format: ItemFormat;
+  channel?: string;
   raw: number | null;
   keyed: number | null;
   keying: Keying | 'option';
@@ -309,36 +340,55 @@ export interface TaskTrace {
   weight: number;
 }
 
-export interface DimensionScore {
-  dimensionId: string;
-  questionnaireScore: number | null;
+export interface ChannelScore {
+  channelId: string;
   score: number | null;
   band: Band | null;
-  elevated: boolean;
+  answered: number;
+}
+
+export interface DimensionScore {
+  dimensionId: string;
+  /** 0-100 toward the first pole */
+  questionnaireScore: number | null;
+  score: number | null;
+  /** index of the pole the person leans toward (0 or 1), null if no data */
+  leaning: 0 | 1 | null;
+  /** 0-100: how far from the midpoint (|score - 50| x 2) */
+  clarity: number | null;
+  clarityBand: Band | null;
+  borderline: boolean;
   answered: number;
   total: number;
   sufficient: boolean;
   percentile: number | null;
   items: ItemTrace[];
+  channels: ChannelScore[];
   taskContributions: TaskTrace[];
 }
 
-export interface TypeMatch {
-  typeId: string;
-  distance: number;
-  fit: number;
-  probability: number;
-  perDimension: { dimensionId: string; target: number; weight: number; score: number }[];
+export interface AxisLetter {
+  dimensionId: string;
+  letter: string;
+  poleIndex: 0 | 1;
+  clarity: number;
+  borderline: boolean;
 }
 
 export interface Classification {
-  primaryTypeId: string;
-  secondaryTypeId: string | null;
-  isBlend: boolean;
-  usedFallback: boolean;
+  /** e.g. "FQAR" */
+  code: string;
+  /** code with borderline letters in lower case, e.g. "FqAR" */
+  displayCode: string;
+  letters: AxisLetter[];
+  typeId: string | null;
+  familyId: string | null;
+  /** the type you'd get if your least-clear axis flipped */
+  neighbourTypeId: string | null;
+  neighbourAxis: string | null;
+  borderlineCount: number;
   confidence: { id: string; label: string };
-  matches: TypeMatch[];
-  signature: string[];
+  supportNote: boolean;
 }
 
 export type ValidityStatus = 'ok' | 'caution' | 'invalid';

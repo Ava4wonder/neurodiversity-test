@@ -1,20 +1,21 @@
 import { forwardRef } from 'react';
 import type { TypeDef } from '../../engine';
+import { axes, mascotFor } from '../content';
 import { wrap } from '../lib/format';
-import { Mascot } from './Mascot';
+import { Accessory, Mascot } from './Mascot';
 
-export interface CardDim {
+export interface CardAxis {
   id: string;
+  /** 0-100 toward the first pole, null = no data */
   score: number | null;
-  elevated: boolean;
+  borderline: boolean;
 }
 
 interface Props {
   type: TypeDef;
-  dims: CardDim[];
-  signature: string[];
-  blendWith?: TypeDef | null;
-  confidence?: string;
+  axisScores: CardAxis[];
+  /** short labels for the extra angles, e.g. "Night owl" */
+  extras?: string[];
   date?: string;
   version: string;
 }
@@ -22,28 +23,23 @@ interface Props {
 const FONT = "'Atkinson Hyperlegible', Arial, Helvetica, sans-serif";
 
 /** Shareable type card, a self-contained SVG (exportable to PNG). */
-export const TypeCard = forwardRef<SVGSVGElement, Props>(function TypeCard(
-  { type, dims, signature, blendWith, confidence, date, version },
-  ref,
-) {
-  const { palette: p } = type;
+export const TypeCard = forwardRef<SVGSVGElement, Props>(function TypeCard({ type, axisScores, extras = [], date, version }, ref) {
+  const p = type.palette;
   const W = 600;
-  const H = 880;
-  const tagline = wrap(type.tagline, 40, 2);
-  const strengths = type.strengths.slice(0, 3).map((s) => wrap(s, 46, 1)[0]);
-  const chips = signature.length ? signature.slice(0, 5) : ['No elevated dimension'];
-  const chipW = (t: string) => t.length * 9.5 + 28;
-  const totalChips = chips.reduce((s, c) => s + chipW(c), 0) + (chips.length - 1) * 8;
-  let cx = (W - totalChips) / 2;
-
-  const barTop = 600;
-  const barBase = 700;
-  const barArea = 440;
-  const slot = barArea / dims.length;
-  const bw = Math.min(30, slot - 12);
+  const H = 900;
+  const tagline = wrap(type.tagline, 38, 2);
+  const byId = new Map(axisScores.map((a) => [a.id, a]));
+  const socLetter = type.code[2];
+  const chgLetter = type.code[3];
+  const accA = socLetter === axes[2]?.poles[0].letter ? 'heart' : 'shield';
+  const accB = chgLetter === axes[3]?.poles[0].letter ? 'sprout' : 'plane';
+  const letters = axes.map((dim, i) => ({ letter: type.code[i], balanced: byId.get(dim.id)?.borderline ?? false }));
+  const codeY = 486;
+  const barX0 = 112;
+  const barX1 = 488;
 
   return (
-    <svg ref={ref} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Type card: ${type.name}`} fontFamily={FONT}>
+    <svg ref={ref} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Type card: ${type.name}, ${type.code}`} fontFamily={FONT}>
       <defs>
         <clipPath id={`clip-${type.id}`}>
           <rect width={W} height={H} rx={36} />
@@ -51,90 +47,79 @@ export const TypeCard = forwardRef<SVGSVGElement, Props>(function TypeCard(
       </defs>
       <g clipPath={`url(#clip-${type.id})`}>
         <rect width={W} height={H} fill={p.background} />
-        <circle cx={520} cy={70} r={120} fill={p.secondary} opacity={0.25} />
-        <circle cx={70} cy={480} r={90} fill={p.primary} opacity={0.08} />
-        <rect y={H - 64} width={W} height={64} fill={p.primary} opacity={0.12} />
+        <circle cx={530} cy={60} r={120} fill={p.secondary} opacity={0.28} />
+        <circle cx={60} cy={470} r={90} fill={p.primary} opacity={0.07} />
+        <rect y={H - 62} width={W} height={62} fill={p.primary} opacity={0.12} />
       </g>
       <rect x={1} y={1} width={W - 2} height={H - 2} rx={35} fill="none" stroke={p.primary} strokeOpacity={0.25} strokeWidth={2} />
 
-      <text x={40} y={58} fontSize={14} fontWeight={700} letterSpacing={2} fill={p.ink} opacity={0.75}>
-        NEURODIVERSITY TRAIT PROFILE
+      <text x={40} y={56} fontSize={14} fontWeight={700} letterSpacing={2} fill={p.ink} opacity={0.75}>
+        SENSITIVITY TYPE PROFILE
       </text>
-      <text x={W - 40} y={58} fontSize={14} textAnchor="end" fill={p.ink} opacity={0.6}>
+      <text x={W - 40} y={56} fontSize={14} textAnchor="end" fill={p.ink} opacity={0.6}>
         v{version}
       </text>
 
-      <circle cx={W / 2} cy={232} r={142} fill={p.primary} opacity={0.14} />
-      <circle cx={W / 2} cy={232} r={118} fill="#FFFFFF" opacity={0.55} />
-      <g transform={`translate(${W / 2 - 115} ${232 - 115}) scale(1.15)`}>
-        <Mascot mascot={type.mascot} palette={p} asGroup />
+      <circle cx={W / 2} cy={226} r={140} fill={p.primary} opacity={0.14} />
+      <circle cx={W / 2} cy={226} r={116} fill="#FFFFFF" opacity={0.55} />
+      <g transform={`translate(${W / 2 - 112} ${226 - 112}) scale(1.12)`}>
+        <Mascot mascot={mascotFor(type)} palette={p} asGroup />
       </g>
+      <Accessory kind={accA} x={W / 2 - 118} y={118} size={46} color={p.primary} ink={p.ink} />
+      <Accessory kind={accB} x={W / 2 + 118} y={118} size={46} color={p.primary} ink={p.ink} />
 
-      <text x={W / 2} y={428} textAnchor="middle" fontSize={48} fontWeight={700} fill={p.ink}>
+      <text x={W / 2} y={428} textAnchor="middle" fontSize={46} fontWeight={700} fill={p.ink}>
         {type.name}
       </text>
+      <text x={W / 2} y={codeY} textAnchor="middle" fontSize={40} fontWeight={700} letterSpacing={14} fill={p.primary}>
+        {letters.map((l, i) => (
+          <tspan key={i} opacity={l.balanced ? 0.45 : 1}>
+            {l.balanced ? l.letter.toLowerCase() : l.letter}
+          </tspan>
+        ))}
+      </text>
       {tagline.map((l, i) => (
-        <text key={i} x={W / 2} y={466 + i * 27} textAnchor="middle" fontSize={20} fill={p.ink} opacity={0.85}>
+        <text key={i} x={W / 2} y={526 + i * 26} textAnchor="middle" fontSize={19} fill={p.ink} opacity={0.85}>
           {l}
         </text>
       ))}
-      {blendWith && (
-        <text x={W / 2} y={466 + tagline.length * 27 + 4} textAnchor="middle" fontSize={16} fontStyle="italic" fill={p.ink} opacity={0.75}>
-          blended with {blendWith.name}
-        </text>
-      )}
 
-      <g>
-        {chips.map((c) => {
-          const w = chipW(c);
-          const x = cx;
-          cx += w + 8;
-          return (
-            <g key={c}>
-              <rect x={x} y={538} width={w} height={32} rx={16} fill={p.primary} />
-              <text x={x + w / 2} y={559} textAnchor="middle" fontSize={15} fontWeight={700} fill="#FFFFFF">
-                {c}
-              </text>
-            </g>
-          );
-        })}
-      </g>
-
-      {/* mini profile strip */}
-      <line x1={80} x2={520} y1={barBase} y2={barBase} stroke={p.ink} strokeOpacity={0.2} strokeWidth={1.5} />
-      {dims.map((d, i) => {
-        const x = 80 + slot * i + (slot - bw) / 2;
-        const h = Math.max(4, ((d.score ?? 0) / 100) * (barBase - barTop));
+      {/* four angle bars */}
+      {axes.map((dim, i) => {
+        const a = byId.get(dim.id);
+        const y = 612 + i * 50;
+        const s = a?.score ?? 50;
+        const x = barX0 + ((100 - s) / 100) * (barX1 - barX0);
+        const lean = s >= 50 ? 0 : 1;
         return (
-          <g key={d.id}>
-            <rect x={x} y={barBase - (barBase - barTop)} width={bw} height={barBase - barTop} rx={6} fill={p.ink} opacity={0.06} />
-            <path
-              d={`M${x} ${barBase} L${x} ${barBase - h + 6} Q${x} ${barBase - h} ${x + 6} ${barBase - h} L${x + bw - 6} ${barBase - h} Q${x + bw} ${barBase - h} ${x + bw} ${barBase - h + 6} L${x + bw} ${barBase} Z`}
-              fill={p.primary}
-              opacity={d.elevated ? 1 : 0.4}
-            />
-            <text x={x + bw / 2} y={barBase + 20} textAnchor="middle" fontSize={12} fontWeight={d.elevated ? 700 : 400} fill={p.ink} opacity={d.elevated ? 1 : 0.7}>
-              {d.id}
+          <g key={dim.id}>
+            <text x={W / 2} y={y - 12} textAnchor="middle" fontSize={11} fontWeight={700} letterSpacing={1.5} fill={p.ink} opacity={0.6}>
+              {dim.name.toUpperCase()}
             </text>
+            <text x={barX0 - 16} y={y + 6} textAnchor="end" fontSize={17} fontWeight={lean === 0 ? 700 : 400} fill={p.ink} opacity={lean === 0 ? 1 : 0.5}>
+              {dim.poles[0].letter}
+            </text>
+            <text x={barX1 + 16} y={y + 6} fontSize={17} fontWeight={lean === 1 ? 700 : 400} fill={p.ink} opacity={lean === 1 ? 1 : 0.5}>
+              {dim.poles[1].letter}
+            </text>
+            <rect x={barX0} y={y - 4} width={barX1 - barX0} height={8} rx={4} fill={p.ink} opacity={0.08} />
+            <rect x={Math.min(x, W / 2)} y={y - 4} width={Math.abs(x - W / 2)} height={8} rx={4} fill={p.primary} opacity={a?.borderline ? 0.5 : 1} />
+            <line x1={W / 2} x2={W / 2} y1={y - 8} y2={y + 8} stroke={p.ink} strokeOpacity={0.25} strokeWidth={1.5} />
+            <circle cx={x} cy={y} r={8} fill={p.primary} stroke="#FFFFFF" strokeWidth={3} />
           </g>
         );
       })}
 
-      <text x={60} y={758} fontSize={13} fontWeight={700} letterSpacing={1.5} fill={p.ink} opacity={0.7}>
-        COMMONLY REPORTED STRENGTHS
-      </text>
-      <text x={60} y={786} fontSize={16} fill={p.ink}>
-        {strengths.slice(0, 2).map((s, i) => (
-          <tspan key={i} x={60} dy={i === 0 ? 0 : 24}>
-            • {s}
-          </tspan>
-        ))}
-      </text>
+      {extras.length > 0 && (
+        <text x={W / 2} y={822} textAnchor="middle" fontSize={15} fill={p.ink} opacity={0.8}>
+          {extras.join('  ·  ')}
+        </text>
+      )}
 
-      <text x={40} y={H - 26} fontSize={13} fill={p.ink} opacity={0.8}>
-        Self-reflection profile · not a diagnosis{confidence ? ` · ${confidence}` : ''}
+      <text x={40} y={H - 25} fontSize={13} fill={p.ink} opacity={0.8}>
+        Self-reflection profile · not a diagnosis
       </text>
-      <text x={W - 40} y={H - 26} fontSize={13} textAnchor="end" fill={p.ink} opacity={0.8}>
+      <text x={W - 40} y={H - 25} fontSize={13} textAnchor="end" fill={p.ink} opacity={0.8}>
         {date ?? ''}
       </text>
     </svg>
