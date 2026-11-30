@@ -2,8 +2,8 @@ import type { DimensionScore } from '../../engine';
 import { content, dimById } from '../content';
 import { TopicIcon } from './Icons';
 
-/** Channel sub-scores of the Senses angle (0 = steady, 100 = fine-tuned). */
-export function SensoryMap({ senses }: { senses: DimensionScore }) {
+/** Channel sub-scores of an angle (e.g. Senses: 0 = steady, 100 = fine-tuned; Glare & flicker: 0 = hardy, 100 = sensitive). */
+export function SensoryMap({ senses, note }: { senses: DimensionScore; note?: string }) {
   const dim = dimById.get(senses.dimensionId)!;
   const bands = content.scoring.channel_bands;
   return (
@@ -31,14 +31,15 @@ export function SensoryMap({ senses }: { senses: DimensionScore }) {
               <b>{c.score ?? '–'}</b>
               <br />
               <span className={c.band?.id === 'high' ? '' : 'muted'} style={{ fontWeight: c.band?.id === 'high' ? 700 : 400 }}>
-                {c.band?.label ?? 'No data'}
+                {c.band ? (c.band.id === 'high' ? dim.poles[0].name : c.band.id === 'low' ? dim.poles[1].name : 'Middle') : 'No data'}
               </span>
             </div>
           </div>
         );
       })}
       <p className="tiny muted" style={{ marginTop: 10 }}>
-        0 = steady, 100 = very fine-tuned. Ticks: {bands.map((b) => `${b.label} ≥ ${b.min}`).join(' · ')}. Not yet compared with population norms.
+        {note ?? `0 = ${dim.poles[1].name.toLowerCase()}, 100 = very ${dim.poles[0].name.toLowerCase()}.`} Ticks at {bands.slice(1).map((b) => b.min).join(' and ')}. Not yet compared with
+        population norms.
       </p>
     </div>
   );

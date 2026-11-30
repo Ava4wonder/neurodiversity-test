@@ -1,5 +1,10 @@
 import { activeItems, formatOf, itemDimensions, itemWeight } from './load';
-import type { Band, ChannelScore, Content, DimensionScore, GoNoGoMetrics, Item, ItemTrace, Session, TaskTrace } from './types';
+import type { Band, ChannelScore, CodeConfig, Content, Dimension, DimensionScore, GoNoGoMetrics, Item, ItemTrace, Session, TaskTrace } from './types';
+
+/** The code system an angle belongs to (its midpoint and balanced band apply). */
+export function codeConfigFor(content: Content, dim: Dimension): CodeConfig {
+  return dim.module === 'light' ? content.scoring.light_code : content.scoring.type_code;
+}
 
 export function scaleBounds(content: Content) {
   const values = content.testSet.response_scale.values;
@@ -81,9 +86,10 @@ export function scoreDimensions(content: Content, session: Session): DimensionSc
   const { min, max } = scaleBounds(content);
   const cfg = scoring.dimension_scoring;
   const items = activeItems(content);
-  const mid = scoring.type_code.midpoint;
 
   return testSet.dimensions.map((dim) => {
+    const codeCfg = codeConfigFor(content, dim);
+    const mid = codeCfg.midpoint;
     const dimItems = items.filter((i) => itemDimensions(i).includes(dim.id));
     const traces = dimItems.map((item) => traceItem(content, item, dim.id, session.responses[item.id]));
     const scored = traces.filter((t) => t.weight > 0);
@@ -127,8 +133,8 @@ export function scoreDimensions(content: Content, session: Session): DimensionSc
       score: final,
       leaning: final === null ? null : final >= mid ? 0 : 1,
       clarity,
-      clarityBand: clarity === null ? null : bandFor(clarity, scoring.type_code.clarity_bands),
-      borderline: clarity !== null && clarity < scoring.type_code.borderline_clarity,
+      clarityBand: clarity === null ? null : bandFor(clarity, codeCfg.clarity_bands),
+      borderline: clarity !== null && clarity < codeCfg.borderline_clarity,
       answered: answered.length,
       total: scored.length,
       sufficient,

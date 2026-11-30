@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import type { TypeDef } from '../../engine';
+import type { LightTypeDef, TypeDef } from '../../engine';
 import { axes, mascotFor } from '../content';
 import { wrap } from '../lib/format';
 import { Accessory, Mascot } from './Mascot';
@@ -16,6 +16,7 @@ interface Props {
   axisScores: CardAxis[];
   /** short labels for the extra angles, e.g. "Night owl" */
   extras?: string[];
+  lightType?: LightTypeDef;
   date?: string;
   version: string;
 }
@@ -23,7 +24,7 @@ interface Props {
 const FONT = "'Atkinson Hyperlegible', Arial, Helvetica, sans-serif";
 
 /** Shareable type card, a self-contained SVG (exportable to PNG). */
-export const TypeCard = forwardRef<SVGSVGElement, Props>(function TypeCard({ type, axisScores, extras = [], date, version }, ref) {
+export const TypeCard = forwardRef<SVGSVGElement, Props>(function TypeCard({ type, axisScores, extras = [], lightType, date, version }, ref) {
   const p = type.palette;
   const W = 600;
   const H = 900;
@@ -110,8 +111,13 @@ export const TypeCard = forwardRef<SVGSVGElement, Props>(function TypeCard({ typ
         );
       })}
 
+      {lightType && (
+        <text x={W / 2} y={806} textAnchor="middle" fontSize={15} fontWeight={700} fill={p.ink} opacity={0.9}>
+          Light type: {lightType.name} ({lightType.code})
+        </text>
+      )}
       {extras.length > 0 && (
-        <text x={W / 2} y={822} textAnchor="middle" fontSize={15} fill={p.ink} opacity={0.8}>
+        <text x={W / 2} y={lightType ? 830 : 822} textAnchor="middle" fontSize={14} fill={p.ink} opacity={0.75}>
           {extras.join('  ·  ')}
         </text>
       )}

@@ -1,10 +1,10 @@
 import { activeItems, buildQuestionOrder, formatOf, itemDimensions } from '../../engine';
 import { gaussian, mulberry32 } from '../../engine/rng';
-import { axes, content, typeById } from '../content';
+import { axes, content, lightAxes, lightTypeById, typeById } from '../content';
 import { emptySession, type SessionState } from '../state';
 
 /** Latent angle positions (0-100 toward the first pole) for a type, plus random extra angles. */
-export function latentForType(typeId: string, rand: () => number): Record<string, number> {
+export function latentForType(typeId: string, rand: () => number, lightTypeId?: string): Record<string, number> {
   const type = typeById.get(typeId)!;
   const latent: Record<string, number> = {};
   content.testSet.dimensions.forEach((d) => (latent[d.id] = 25 + rand() * 50));
@@ -12,13 +12,19 @@ export function latentForType(typeId: string, rand: () => number): Record<string
     const toward = dim.poles[0].letter === type.code[i] ? 1 : -1;
     latent[dim.id] = 50 + toward * (18 + rand() * 25);
   });
+  const lt = lightTypeId ? lightTypeById.get(lightTypeId) : undefined;
+  if (lt)
+    lightAxes.forEach((dim, i) => {
+      const toward = dim.poles[0].letter === lt.code[i] ? 1 : -1;
+      latent[dim.id] = 50 + toward * (18 + rand() * 25);
+    });
   return latent;
 }
 
 /** Synthetic respondent (for demos and the Lab). */
-export function demoSession(typeId: string, seed = 7): SessionState {
+export function demoSession(typeId: string, seed = 7, lightTypeId?: string): SessionState {
   const rand = mulberry32(seed);
-  const latent = latentForType(typeId, rand);
+  const latent = latentForType(typeId, rand, lightTypeId);
   const responses: Record<string, number> = {};
   const timings: Record<string, number> = {};
   for (const item of activeItems(content)) {

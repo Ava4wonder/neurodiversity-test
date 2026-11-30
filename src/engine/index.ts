@@ -1,4 +1,4 @@
-import { classifyAxes } from './axes';
+import { classifyAxes, classifyLight } from './axes';
 import { scoreDimensions } from './score';
 import { checkValidity } from './validity';
 import type { Content, Report, Session } from './types';
@@ -7,8 +7,8 @@ export * from './types';
 export { parseContent, activeItems, formatOf, itemDimensions, itemWeight } from './load';
 export { buildQuestionOrder, paginateBySection } from './order';
 export type { Question } from './order';
-export { scoreDimensions, bandFor, keyValue, mapTo100, clarityOf } from './score';
-export { classifyAxes } from './axes';
+export { scoreDimensions, bandFor, keyValue, mapTo100, clarityOf, codeConfigFor } from './score';
+export { classifyAxes, classifyCode, classifyLight } from './axes';
 export { checkValidity } from './validity';
 export { buildTrials, computeGoNoGoMetrics } from './gonogo';
 export type { Trial, TrialResult } from './gonogo';
@@ -26,6 +26,7 @@ export function runScoring(content: Content, session: Session, now = new Date())
     },
     dimensions,
     classification: classifyAxes(content, dimensions),
+    light: classifyLight(content, dimensions),
     validity: checkValidity(content, session),
     tasksCompleted: Object.entries(session.tasks ?? {})
       .filter(([, v]) => !!v)

@@ -5,6 +5,7 @@ import {
   buildQuestionOrder,
   buildTrials,
   classifyAxes,
+  classifyLight,
   clarityOf,
   computeGoNoGoMetrics,
   formatOf,
@@ -72,6 +73,10 @@ describe('content', () => {
   it('maps every 4-letter code to exactly one type', () => {
     const codes = content.typeSet.types.map((t) => t.code);
     expect(new Set(codes).size).toBe(16);
+  });
+  it('maps every 3-letter light code to exactly one light type', () => {
+    const codes = content.typeSet.light_types.map((t) => t.code);
+    expect(new Set(codes).size).toBe(8);
   });
 });
 
@@ -186,6 +191,52 @@ describe('type code', () => {
   });
 });
 
+describe('light profile', () => {
+  it('builds the 3-letter light code', () => {
+    const c = classifyLight(content, dimScores({ LUX: 20, GLR: 85, TON: 80 }));
+    expect(c.code).toBe('DGW');
+    expect(content.typeSet.light_types.find((t) => t.id === c.typeId)?.name).toBe('The Candlelight');
+  });
+
+  it('separates liking light from being bothered by glare', () => {
+    // bright-loving but glare-sensitive, cool -> The Northern Light
+    const c = classifyLight(content, dimScores({ LUX: 85, GLR: 85, TON: 15 }));
+    expect(c.code).toBe('LGC');
+    expect(content.typeSet.light_types.find((t) => t.id === c.typeId)?.name).toBe('The Northern Light');
+  });
+
+  it('recovers every light type from a clear profile', () => {
+    for (const t of content.typeSet.light_types) {
+      const scores: Record<string, number> = {};
+      content.scoring.light_code.axes.forEach((a, i) => {
+        const def = content.testSet.dimensions.find((d) => d.id === a)!;
+        scores[a] = def.poles[0].letter === t.code[i] ? 85 : 15;
+      });
+      expect(classifyLight(content, dimScores(scores)).typeId).toBe(t.id);
+    }
+  });
+
+  it('scores the glare, flicker, patterns and screens channels', () => {
+    const r = answersFor({ GLR: 2 });
+    r['GLR-04'] = 4; // notices flicker
+    r['GLR-05'] = 4; // flicker gives headaches
+    const glr = scoreDimensions(content, { responses: r }).find((d) => d.dimensionId === 'GLR')!;
+    expect(glr.channels.map((c) => c.channelId)).toEqual(['glare', 'flicker', 'patterns', 'screens']);
+    expect(glr.channels.find((c) => c.channelId === 'flicker')!.score).toBe(100);
+  });
+
+  it('feeds the dim-vs-bright preference (ENV-01) into Brightness, not Senses', () => {
+    const dims = scoreDimensions(content, { responses: answersFor({}) });
+    expect(dims.find((d) => d.dimensionId === 'LUX')!.items.some((i) => i.itemId === 'ENV-01')).toBe(true);
+    expect(dims.find((d) => d.dimensionId === 'SNS')!.items.some((i) => i.itemId === 'ENV-01')).toBe(false);
+  });
+
+  it('is included in the full report', () => {
+    const rep = runScoring(content, { responses: answersFor({ LUX: 4, GLR: 0, TON: 0 }) });
+    expect(rep.light.code).toBe('LHC');
+  });
+});
+
 describe('validity', () => {
   it('flags straight-lining as invalid', () => {
     const r: Responses = {};
@@ -194,7 +245,8 @@ describe('validity', () => {
     expect(checkValidity(content, { responses: r }).status).toBe('invalid');
   });
   it('passes a consistent, attentive respondent', () => {
-    expect(runScoring(content, { responses: answersFor({ SNS: 3, STM: 1, SOC: 3, CHG: 1, RHY: 0, BOD: 3, FOC: 1 }) }).validity.status).toBe('ok');
+    const r = answersFor({ SNS: 3, STM: 1, SOC: 3, CHG: 1, RHY: 0, BOD: 3, FOC: 1, LUX: 3, GLR: 1, TON: 4, SUN: 1, EVE: 3 });
+    expect(runScoring(content, { responses: r }).validity.status).toBe('ok');
   });
 });
 

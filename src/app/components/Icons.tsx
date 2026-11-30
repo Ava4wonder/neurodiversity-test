@@ -101,6 +101,54 @@ export function TopicIcon({ name, size = 22 }: { name?: string; size?: number })
           <circle cx="12" cy="12" r="1.5" fill="currentColor" />
         </svg>
       );
+    case 'glare':
+      return (
+        <svg {...s}>
+          <circle {...P} cx="9" cy="9" r="3.5" />
+          <path {...P} d="M9 2.5v1.5M2.5 9H4M4.4 4.4l1 1M13.6 4.4l-1 1M14 14l7 7M17 13l4 4M13 17l4 4" />
+        </svg>
+      );
+    case 'flicker':
+      return (
+        <svg {...s}>
+          <path {...P} d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3Z" />
+          <path {...P} d="M3 5l2 1M21 5l-2 1M2 11h2M20 11h2" />
+        </svg>
+      );
+    case 'patterns':
+      return (
+        <svg {...s}>
+          <rect {...P} x="3.5" y="3.5" width="17" height="17" rx="2.5" />
+          <path {...P} d="M7 3.5v17M11 3.5v17M15 3.5v17" />
+        </svg>
+      );
+    case 'screen':
+      return (
+        <svg {...s}>
+          <rect {...P} x="3" y="4" width="18" height="12" rx="2" />
+          <path {...P} d="M8 20h8M12 16v4" />
+        </svg>
+      );
+    case 'sun':
+      return (
+        <svg {...s}>
+          <circle {...P} cx="12" cy="12" r="4" />
+          <path {...P} d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </svg>
+      );
+    case 'home':
+      return (
+        <svg {...s}>
+          <path {...P} d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5" />
+        </svg>
+      );
+    case 'work':
+      return (
+        <svg {...s}>
+          <path {...P} d="M5 20h14M8 20V9l8-4M16 5l2 3-2 1M8 9h0" />
+          <path {...P} d="M15.5 9.5 13 15h6Z" />
+        </svg>
+      );
     default:
       return (
         <svg {...s}>

@@ -76,8 +76,8 @@ export function App() {
   }, [prefs]);
 
   const answered = Object.keys(session.responses).length;
-  const myTypeId = useMemo(
-    () => (session.completedAt ? runScoring(content, { responses: session.responses, tasks: session.tasks }).classification.typeId : null),
+  const myReport = useMemo(
+    () => (session.completedAt ? runScoring(content, { responses: session.responses, tasks: session.tasks }) : null),
     [session.completedAt, session.responses, session.tasks],
   );
   const hasResults = !!session.completedAt;
@@ -127,7 +127,7 @@ export function App() {
       page = <Method />;
       break;
     case '/types':
-      page = <Types myTypeId={myTypeId} />;
+      page = <Types myTypeId={myReport?.classification.typeId} myLightTypeId={myReport?.light.typeId} />;
       break;
     case '/lab':
       page = (

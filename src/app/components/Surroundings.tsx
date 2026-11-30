@@ -1,5 +1,5 @@
 import type { DimensionScore, Responses } from '../../engine';
-import { content, dimById, itemById } from '../content';
+import { content, dimById, itemById, lightTypeById } from '../content';
 import { TopicIcon } from './Icons';
 
 interface Card {
@@ -25,16 +25,18 @@ function answerLabel(itemId: string, responses: Responses): string | null {
 }
 
 /** Practical environment suggestions derived from channel scores, angle leanings and direct preference answers. */
-export function Surroundings({ dims, responses }: { dims: DimensionScore[]; responses: Responses }) {
+export function Surroundings({ dims, responses, lightTypeId }: { dims: DimensionScore[]; responses: Responses; lightTypeId?: string | null }) {
   const cards: Card[] = [];
   const senses = dims.find((d) => d.dimensionId === 'SNS');
   const sensesDef = dimById.get('SNS');
   const direct: Record<string, string> = { light: 'ENV-01', sound: 'ENV-02', climate: 'ENV-03' };
+  const lightType = lightTypeId ? lightTypeById.get(lightTypeId) : undefined;
 
   senses?.channels.forEach((c) => {
     const ch = sensesDef?.channels?.find((x) => x.id === c.channelId);
     if (!ch || c.score === null) return;
-    const advice = c.band?.id === 'high' ? ch.tips.high : c.band?.id === 'low' ? ch.tips.low : `Middle of the range: ${ch.tips.low.charAt(0).toLowerCase()}${ch.tips.low.slice(1)}, but notice days when you need more calm.`;
+    let advice = c.band?.id === 'high' ? ch.tips.high : c.band?.id === 'low' ? ch.tips.low : `Middle of the range: ${ch.tips.low.charAt(0).toLowerCase()}${ch.tips.low.slice(1)}, but notice days when you need more calm.`;
+    if (c.channelId === 'light' && lightType) advice = `${lightType.name}: ${lightType.setup.home} See your light profile above for more.`;
     const ans = direct[c.channelId] ? answerLabel(direct[c.channelId], responses) : null;
     cards.push({ key: c.channelId, icon: ch.icon, title: ch.name, advice, basis: `${ch.name} sensitivity ${c.score}/100${ans ? ` · you chose "${ans}"` : ''}` });
   });

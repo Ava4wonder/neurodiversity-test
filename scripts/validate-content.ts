@@ -5,11 +5,11 @@
  * but don't fail.
  */
 import { validateContent } from '../src/engine/validate';
-import { MASCOT_IDS } from '../src/app/components/mascot-ids';
+import { EMBLEM_IDS, MASCOT_IDS } from '../src/app/components/mascot-ids';
 import { citedKeysInDocs, loadContentFromDisk } from './lib/load-node';
 
 const content = loadContentFromDisk();
-const result = validateContent(content, { extraCitedKeys: citedKeysInDocs(), knownMascots: MASCOT_IDS });
+const result = validateContent(content, { extraCitedKeys: citedKeysInDocs(), knownMascots: MASCOT_IDS, knownEmblems: EMBLEM_IDS });
 
 console.log(
   `Content: test set v${content.testSet.meta.version} | type set v${content.typeSet.meta.version} | scoring v${content.scoring.meta.version} | references v${content.references.meta.version}`,

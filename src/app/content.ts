@@ -5,7 +5,7 @@ import typeSet from '../../content/type-set.yaml?raw';
 import scoring from '../../content/scoring.yaml?raw';
 import references from '../../content/references.yaml?raw';
 import { parseContent } from '../engine';
-import type { Dimension, Family, Item, Reference, TypeDef } from '../engine';
+import type { Dimension, Family, Item, LightTypeDef, Reference, TypeDef } from '../engine';
 
 export const content = parseContent({ testSet, typeSet, scoring, references });
 
@@ -15,9 +15,14 @@ export const familyById = new Map<string, Family>(content.typeSet.families.map((
 export const itemById = new Map<string, Item>(content.testSet.items.map((i) => [i.id, i]));
 export const refByKey = new Map<string, Reference>(content.references.references.map((r) => [r.key, r]));
 
+export const lightTypeById = new Map<string, LightTypeDef>(content.typeSet.light_types.map((t) => [t.id, t]));
+
 export const axisIds = content.scoring.type_code.axes;
 export const axes = axisIds.map((id) => dimById.get(id)!);
-export const extraAngles = content.testSet.dimensions.filter((d) => d.role === 'angle');
+/** extra angles of the core profile (not the light module) */
+export const extraAngles = content.testSet.dimensions.filter((d) => d.role === 'angle' && (d.module ?? 'core') === 'core');
+export const lightAxes = content.scoring.light_code.axes.map((id) => dimById.get(id)!);
+export const lightAngles = content.testSet.dimensions.filter((d) => d.role === 'angle' && d.module === 'light');
 
 export const mascotFor = (t: TypeDef) => t.mascot ?? familyById.get(t.family)?.mascot ?? 'turtle';
 

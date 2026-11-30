@@ -3,21 +3,23 @@
 | | |
 |---|---|
 | **Document** | 01: Question Bank Design Guidelines |
-| **Version** | 0.2.0 (draft) |
-| **Applies to** | `content/test-set.yaml` v0.2.x, `content/type-set.yaml` v0.2.x, `content/references.yaml` |
+| **Version** | 0.3.0 (draft) |
+| **Applies to** | `content/test-set.yaml` v0.3.x, `content/type-set.yaml` v0.3.x, `content/references.yaml` |
 | **Enforced by** | `npm run validate` (`src/engine/validate.ts`); rule IDs `G-x.y` / `T-x` below match the validator's messages |
 
 These guidelines say how angles, items, types and evidence must be written, cited, versioned and validated. Automated checks enforce every rule marked **[auto]**. Human review covers the rest (checklist in §11).
 
 Citations use `[@key]`, keys from [`content/references.yaml`](../content/references.yaml). Full list: [generated/references.md](generated/references.md).
 
+> **v0.3:** adds a **light profile** module (§3.1): 3 light axes giving a 3-letter light code and 8 light types, plus 2 extra light angles.
+>
 > **Change from v0.1.** The test is no longer a neurodivergent-condition screener. It is a **sensitivity profile** for the general population: people who feel "a bit different" but don't meet, and aren't seeking, a diagnosis. Results are given from several angles, MBTI-style.
 
 ---
 
 ## 1. Purpose and scope
 
-The Sensitivity Type Profile is a **self-report, structured questionnaire** [@clark1995] with an optional behavioural task. It describes how a person responds to their sensory, social and practical environment from **4 core angles**, which combine into a 4-letter type code (16 types), plus **3 extra angles** and a **sensory map**.
+The Sensitivity Type Profile is a **self-report, structured questionnaire** [@clark1995] with an optional behavioural task. It describes how a person responds to their sensory, social and practical environment from **4 core angles**, which combine into a 4-letter type code (16 types), plus **3 extra angles** and a **sensory map**. A **light profile** module adds 3 light axes (a 3-letter light code, 8 light types), 2 extra light angles and a light-sensitivity map.
 
 - **Population:** people aged 16+ in the general population, especially those who feel atypically sensitive in everyday life. Neurodivergent-like traits form continua that extend well below diagnostic thresholds: autistic traits [@hurley2007], ADHD traits [@larsson2012], and sensory sensitivity, which tracks both in non-clinical adults [@robertson2013; @panagiotidi2018]. Sensitivity itself is a normal trait with low, medium and high groups in the population [@lionetti2018; @greven2019].
 - **It is:** a self-understanding tool that helps people describe their sensitivities and adapt their surroundings [@pluess2015].
@@ -43,6 +45,7 @@ The Sensitivity Type Profile is a **self-report, structured questionnaire** [@cl
 | **G-3.4** [auto] | Every angle has exactly **two poles**, each with `name`, `short` and `description`. Scores run 0-100 toward the **first** pole. |
 | **G-3.5** | Pole names are neutral or positive ("Steady", not "Insensitive"; "Buffered", not "Cold"). |
 | **G-3.6** [auto] | Every pole has `strengths`, `watch_outs` and `tips`. Every channel has `tips.high` and `tips.low`. |
+| **G-3.7** [auto] | An angle's `module` (`core` or `light`) decides which code its axes belong to. Axes in a module must be listed in that module's code (`type_code` or `light_code`). |
 
 The v0.2 angles:
 
@@ -57,6 +60,20 @@ The v0.2 angles:
 | FOC | angle | Focus style | Roaming focus ↔ Deep focus | mind-wandering [@mrazek2013; @seli2015]; depth of processing [@aron2012] |
 
 Senses has five **channels**: sound [@weinstein1978], light [@conlon1999], touch & texture, smell & taste [@robertson2013; @tavassoli2014] and temperature & humidity [@wang2018; @fanger1970].
+
+### 3.1 Light profile module
+
+| ID | Role | Angle | First pole ↔ second pole | Construct basis |
+|---|---|---|---|---|
+| LUX | light axis | Brightness | **L**uminous ↔ **D**usky | self-chosen light levels vary widely [@begemann1997; @vanduijnhoven2021]; photophilia [@bossini2009]; alerting effect of bright light [@souman2018] |
+| GLR | light axis | Glare & flicker | **G**lare-sensitive ↔ **H**ardy | visual discomfort [@conlon1999]; discomfort glare [@pierson2018]; pattern glare [@evans2008]; flicker [@veitch2024]; photophobia [@bossini2009] |
+| TON | light axis | Light colour | **W**arm ↔ **C**ool | personal colour-temperature preference [@fotios2017; @knez1995]; mixed alerting effects [@souman2018] |
+| SUN | light angle | Daylight & seasons | Sun-fuelled ↔ Season-steady | seasonality [@kasper1989]; preference for daylight [@haans2014]; time outdoors [@siraji2023] |
+| EVE | light angle | Evening light | Night-light sensitive ↔ Night-light easy | 50-fold differences in evening-light sensitivity [@phillips2019]; screens before bed [@chang2015]; evening light habits [@siraji2023] |
+
+Glare & flicker has four **channels**: glare, flicker, stripes & patterns, and screens.
+
+**Why separate Brightness from Glare & flicker?** Liking light (*photophilia*) and being bothered by harsh light (*photophobia*) are separate dimensions of photosensitivity [@bossini2009]. Someone can want a bright room *and* be bothered by glare and flicker (The Golden Hour, The Northern Light), and the advice for them differs: bright but diffuse light. Light-colour preference is personal and context-dependent, with no universal "pleasing" colour temperature [@fotios2017], so it gets its own axis.
 
 **Why these four axes?** They cover the main ways people differ in how their environment affects them. *Senses* is how much comes in, *Stimulation* is how much you want, *People & mood* is how much the social atmosphere gets in, and *Change* is how much unpredictability unsettles you. Sensitivity and stimulation-seeking are measured separately in the literature [@brown2001; @hoyle2002], so the "sensitive but stimulation-hungry" combination (Kaleidoscope family) can be represented. The independence of the four axes must be confirmed in the pilot (§9).
 
@@ -140,13 +157,14 @@ Weights live in `scoring.yaml → dimension_scoring.evidence_weights`. Pilot dat
 
 | Rule | Requirement |
 |---|---|
-| **T-1** [auto] | Every axis pole has a unique one-letter code. |
-| **T-2** [auto] | `type_code.axes` lists exactly the angles with `role: axis`. |
-| **T-3** [auto] | Every letter combination (2⁴ = 16) maps to **exactly one** type, and type codes use valid letters in axis order. |
+| **T-1** [auto] | Every axis pole has a unique one-letter code, across both codes (no letter means two things). |
+| **T-2** [auto] | `type_code.axes` / `light_code.axes` list exactly the `role: axis` angles of the core / light module. |
+| **T-3** [auto] | Every letter combination maps to **exactly one** type: 2⁴ = 16 sensitivity types, 2³ = 8 light types. Codes use valid letters in axis order. |
 | **T-4** [auto] | Each type belongs to a family whose letters match the code. |
 | **T-5** [auto] | Every family/type mascot has an illustration. |
 | **T-6** [auto] | Palette colours are `#RRGGBB`. |
 | T-7 | Type texts describe the combination of poles, are positive or neutral, and never mention a condition. |
+| **T-8** [auto] | Every light type has an emblem illustration and a practical `setup` for home, work and screens. |
 
 ## 9. Validation roadmap
 
@@ -156,7 +174,8 @@ Weights live in `scoring.yaml → dimension_scoring.evidence_weights`. Pilot dat
 | 1 | Expert content review (sensory-processing, occupational-therapy and personality researchers, plus people with lived experience) | I-CVI ≥ .78; S-CVI/Ave ≥ .90 [@lynn1986; @polit2006] | to do |
 | 2 | Cognitive interviews, 10-15 people [@willis2005] | No item misread by ≥ 2 people | to do |
 | 3 | Pilot n ≥ 300 via research exports [@boateng2018] | per item r_it ≥ .30; α/ω ≥ .70 per angle [@cronbach1951; @mcneish2018]; EFA/CFA supports 7 angles; axis inter-correlations < .40 (independence for typing) | to do |
-| 4 | Convergent validity: HSPS [@aron1997; @smolewska2006], AASP [@brown2001; @brown2002], BSSS [@hoyle2002], ECS [@doherty1997], IUS-12 [@carleton2007], MCTQ [@roenneberg2003], MAIA [@mehling2012], MWQ [@mrazek2013] | r ≥ .50 with the matching scale | to do |
+| 4 | Convergent validity: HSPS [@aron1997; @smolewska2006], AASP [@brown2001; @brown2002], BSSS [@hoyle2002], ECS [@doherty1997], IUS-12 [@carleton2007], MCTQ [@roenneberg2003], MAIA [@mehling2012], MWQ [@mrazek2013]. Light module: PAQ photophilia/photophobia [@bossini2009], Visual Discomfort Scale [@conlon1999], Pattern Glare Test [@evans2008], SPAQ [@kasper1989], LEBA [@siraji2023] | r ≥ .50 with the matching scale | to do |
+| 4b | Behavioural check of the light module: preferred desk light level and colour temperature chosen with a dimmable, tunable lamp | Brightness and Light colour scores predict the chosen settings | to do |
 | 5 | Test-retest at 2-4 weeks [@mokkink2010] | ICC ≥ .75 per angle; same letter ≥ 80 % per axis; same full code ≥ 70 % for people with no balanced angle | to do |
 | 6 | Norms by age band; check type frequencies; optional latent profile analysis to see whether natural clusters match the 16 codes [@spurk2020] | Percentiles in the report; documented type base-rates | to do |
 

@@ -1,5 +1,6 @@
 import { activeItems, formatOf, itemDimensions, itemWeight } from '../../engine';
 import { content, dimById, familyById, mascotFor, refByKey } from '../content';
+import { LightEmblem } from '../components/LightEmblem';
 import { Cite, EvidenceBadge } from '../components/Citations';
 import { Mascot } from '../components/Mascot';
 import { formatReference, refLink } from '../lib/format';
@@ -80,7 +81,10 @@ export function Method() {
             <div key={d.id} style={{ border: '1px solid var(--line)', borderRadius: 12, padding: 14 }}>
               <div className="row" style={{ justifyContent: 'space-between' }}>
                 <b>{d.name}</b>
-                <span className="chip">{d.role === 'axis' ? `axis · ${d.poles[0].letter}/${d.poles[1].letter}` : 'extra angle'}</span>
+                <span className="chip">
+                  {d.module === 'light' ? 'light · ' : ''}
+                  {d.role === 'axis' ? `axis · ${d.poles[0].letter}/${d.poles[1].letter}` : 'extra angle'}
+                </span>
               </div>
               <div className="small" style={{ margin: '6px 0' }}>
                 <b>{d.poles[0].name}</b> ↔ <b>{d.poles[1].name}</b>
@@ -191,6 +195,49 @@ export function Method() {
                     <div className="tiny muted">{t.tagline}</div>
                   </td>
                   <td className="small">{familyById.get(t.family)?.name}</td>
+                  <td>
+                    <Cite refs={t.refs} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="card">
+        <h2>Light types</h2>
+        <p className="small muted">
+          Light code order: {scoring.light_code.axes.map((a) => dimById.get(a)?.name).join(' · ')}. All {typeSet.light_types.length} combinations map to exactly one
+          light type.
+        </p>
+        <div className="table-wrap">
+          <table className="data">
+            <thead>
+              <tr>
+                <th />
+                <th>Code</th>
+                <th>Light type</th>
+                <th>Home set-up</th>
+                <th>Sources</th>
+              </tr>
+            </thead>
+            <tbody>
+              {typeSet.light_types.map((t) => (
+                <tr key={t.id}>
+                  <td style={{ width: 44 }}>
+                    <div style={{ background: t.palette.background, borderRadius: 10, width: 40, height: 40, display: 'grid', placeItems: 'center' }}>
+                      <LightEmblem emblem={t.emblem} palette={t.palette} size={36} />
+                    </div>
+                  </td>
+                  <td>
+                    <b>{t.code}</b>
+                  </td>
+                  <td>
+                    <b>{t.name}</b>
+                    <div className="tiny muted">{t.tagline}</div>
+                  </td>
+                  <td className="small">{t.setup.home}</td>
                   <td>
                     <Cite refs={t.refs} />
                   </td>

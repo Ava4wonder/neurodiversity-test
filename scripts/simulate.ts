@@ -3,7 +3,7 @@
  *
  *   npm run simulate -- --n 400 --item-sd 0.8 --seed 1
  *
- * 1. Code recovery: for each of the 16 types, synthetic respondents lean
+ * 1. Code recovery (main 4-letter code AND 3-letter light code): for each type, synthetic respondents lean
  *    toward the type's letters (10-40 points from the midpoint on each axis).
  *    How often is each letter and the full code recovered?
  * 2. Retest stability: synthetic people drawn from a population (axis
@@ -38,7 +38,6 @@ const values = content.testSet.response_scale.values;
 const sMin = Math.min(...values);
 const sMax = Math.max(...values);
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const axes = content.scoring.type_code.axes;
 const dims = content.testSet.dimensions;
 const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
 
@@ -67,50 +66,61 @@ function answerAll(c: Content, latent: Record<string, number>, rnd: () => number
   return r;
 }
 
-// ------------------------------------------------------------------ 1. code recovery
-const types = content.typeSet.types;
-const perType: { id: string; code: string; full: number; borderline: number }[] = [];
-const letterHits = Object.fromEntries(axes.map((a) => [a, 0]));
-let total = 0;
-for (const t of types) {
-  let full = 0;
-  let borderline = 0;
-  for (let n = 0; n < N; n++) {
-    const latent: Record<string, number> = {};
-    dims.forEach((d) => (latent[d.id] = 20 + rand() * 60));
-    axes.forEach((a, i) => {
-      const def = dims.find((d) => d.id === a)!;
-      const toward = def.poles[0].letter === t.code[i] ? 1 : -1;
-      latent[a] = 50 + toward * (10 + rand() * 30);
-    });
-    const rep = runScoring(content, { responses: answerAll(content, latent, rand) });
-    if (rep.classification.code === t.code) full++;
-    if (rep.classification.borderlineCount > 0) borderline++;
-    rep.classification.letters.forEach((l, i) => l.letter === t.code[i] && letterHits[l.dimensionId]++);
-    total++;
-  }
-  perType.push({ id: t.id, code: t.code, full: full / N, borderline: borderline / N });
-}
-const overall = perType.reduce((s, p) => s + p.full, 0) / perType.length;
+// ------------------------------------------------------------------ 1+2. per code system
+type Sys = { label: string; key: 'classification' | 'light'; axes: string[]; types: { id: string; code: string; name: string }[] };
+const systems: Sys[] = [
+  { label: 'Sensitivity type (4-letter code)', key: 'classification', axes: content.scoring.type_code.axes, types: content.typeSet.types },
+  { label: 'Light type (3-letter code)', key: 'light', axes: content.scoring.light_code.axes, types: content.typeSet.light_types },
+];
 
-// ------------------------------------------------------------------ 2. retest stability
-let sameCode = 0;
-let sameCodeClear = 0;
-let clearPairs = 0;
-const axisAgree = Object.fromEntries(axes.map((a) => [a, 0]));
-const RETEST_N = N * 4;
-for (let n = 0; n < RETEST_N; n++) {
-  const latent: Record<string, number> = {};
-  dims.forEach((d) => (latent[d.id] = clamp(50 + gaussian(rand) * 18, 0, 100)));
-  const a = runScoring(content, { responses: answerAll(content, latent, rand) }).classification;
-  const b = runScoring(content, { responses: answerAll(content, latent, rand) }).classification;
-  if (a.code === b.code) sameCode++;
-  if (a.borderlineCount === 0) {
-    clearPairs++;
-    if (a.code === b.code) sameCodeClear++;
+function recovery(sys: Sys) {
+  const perType: { id: string; code: string; full: number; borderline: number }[] = [];
+  const letterHits: Record<string, number> = Object.fromEntries(sys.axes.map((a) => [a, 0]));
+  let total = 0;
+  for (const t of sys.types) {
+    let full = 0;
+    let borderline = 0;
+    for (let n = 0; n < N; n++) {
+      const latent: Record<string, number> = {};
+      dims.forEach((d) => (latent[d.id] = 20 + rand() * 60));
+      sys.axes.forEach((a, i) => {
+        const def = dims.find((d) => d.id === a)!;
+        const toward = def.poles[0].letter === t.code[i] ? 1 : -1;
+        latent[a] = 50 + toward * (10 + rand() * 30);
+      });
+      const cls = runScoring(content, { responses: answerAll(content, latent, rand) })[sys.key];
+      if (cls.code === t.code) full++;
+      if (cls.borderlineCount > 0) borderline++;
+      cls.letters.forEach((l, i) => l.letter === t.code[i] && letterHits[l.dimensionId]++);
+      total++;
+    }
+    perType.push({ id: t.id, code: t.code, full: full / N, borderline: borderline / N });
   }
-  a.letters.forEach((l, i) => l.letter === b.letters[i].letter && axisAgree[l.dimensionId]++);
+  return { perType, letterHits, total, overall: perType.reduce((s, p) => s + p.full, 0) / perType.length };
 }
+
+function retest(sys: Sys) {
+  let sameCode = 0;
+  let sameCodeClear = 0;
+  let clearPairs = 0;
+  const axisAgree: Record<string, number> = Object.fromEntries(sys.axes.map((a) => [a, 0]));
+  const RETEST_N = N * 4;
+  for (let n = 0; n < RETEST_N; n++) {
+    const latent: Record<string, number> = {};
+    dims.forEach((d) => (latent[d.id] = clamp(50 + gaussian(rand) * 18, 0, 100)));
+    const a = runScoring(content, { responses: answerAll(content, latent, rand) })[sys.key];
+    const b = runScoring(content, { responses: answerAll(content, latent, rand) })[sys.key];
+    if (a.code === b.code) sameCode++;
+    if (a.borderlineCount === 0) {
+      clearPairs++;
+      if (a.code === b.code) sameCodeClear++;
+    }
+    a.letters.forEach((l, i) => l.letter === b.letters[i].letter && axisAgree[l.dimensionId]++);
+  }
+  return { sameCode: sameCode / RETEST_N, sameCodeClear: sameCodeClear / (clearPairs || 1), clearShare: clearPairs / RETEST_N, axisAgree, RETEST_N };
+}
+
+const results = systems.map((sys) => ({ sys, rec: recovery(sys), rt: retest(sys) }));
 
 // ------------------------------------------------------------------ 3. validity
 const validityRows: string[] = [];
@@ -148,37 +158,41 @@ for (const kind of ['attentive', 'random', 'straight', 'speeder']) {
 
 // ------------------------------------------------------------------ report
 const axisName = (id: string) => dims.find((d) => d.id === id)?.name ?? id;
+const sysSection = ({ sys, rec, rt }: (typeof results)[number], idx: number) => `## ${idx + 1}. ${sys.label}
+
+### Code recovery
+
+Respondents lean 10-40 points toward each of their type's letters.
+
+**Full code recovered: ${pct(rec.overall)}** · per-letter accuracy: ${sys.axes.map((a) => `${axisName(a)} ${pct(rec.letterHits[a] / rec.total)}`).join(' · ')}
+
+| Type | Code | Full code recovered | Any angle balanced |
+|---|---|---:|---:|
+${rec.perType.map((p) => `| ${sys.types.find((t) => t.id === p.id)!.name} | ${p.code} | ${pct(p.full)} | ${pct(p.borderline)} |`).join('\n')}
+
+### Retest stability (population sample, n = ${rt.RETEST_N})
+
+Same synthetic person answers twice with fresh item noise; axis positions ~ Normal(50, 18).
+
+| Measure | Result |
+|---|---:|
+| Same full code both times | **${pct(rt.sameCode)}** |
+| Same full code, when no angle was balanced the first time (${pct(rt.clearShare)} of people) | **${pct(rt.sameCodeClear)}** |
+${sys.axes.map((a) => `| Same letter: ${axisName(a)} | ${pct(rt.axisAgree[a] / rt.RETEST_N)} |`).join('\n')}
+`;
+
 const md = `# Scoring simulation report
 
 Generated by \`npm run simulate\` on ${new Date().toISOString().slice(0, 10)}.
 Content: test set v${content.testSet.meta.version}, type set v${content.typeSet.meta.version}, scoring v${content.scoring.meta.version}.
 Parameters: n = ${N} per type, item noise SD = ${ITEM_SD} scale points, seed = ${SEED}.
 
-> Synthetic data checks **internal coherence** (can the scoring recover what generated the answers, and how stable is the code?). It does **not** show that the types describe real people. That needs pilot data.
+> Synthetic data checks **internal coherence** (can the scoring recover what generated the answers, and how stable are the codes?). It does **not** show that the types describe real people. That needs pilot data.
 
-## 1. Code recovery
+${results.map(sysSection).join('\n')}
+Interpretation: letters are least stable for people near the midpoint. That's why the report shows % strength per angle, writes balanced letters in lower case and names a "neighbour" type. Codes summarise continuous scores; they are not fixed categories.
 
-Respondents lean 10-40 points toward each of their type's letters.
-
-**Full 4-letter code recovered: ${pct(overall)}** · per-letter accuracy: ${axes.map((a) => `${axisName(a)} ${pct(letterHits[a] / total)}`).join(' · ')}
-
-| Type | Code | Full code recovered | Any angle balanced |
-|---|---|---:|---:|
-${perType.map((p) => `| ${types.find((t) => t.id === p.id)!.name} | ${p.code} | ${pct(p.full)} | ${pct(p.borderline)} |`).join('\n')}
-
-## 2. Retest stability (population sample, n = ${RETEST_N})
-
-Same synthetic person answers twice, with fresh item noise each time. Axis positions follow Normal(50, 18), so many people sit near the middle, as in real populations.
-
-| Measure | Result |
-|---|---:|
-| Same full code both times | **${pct(sameCode / RETEST_N)}** |
-| Same full code, when no angle was balanced (near the middle) the first time (${pct(clearPairs / RETEST_N)} of people) | **${pct(sameCodeClear / (clearPairs || 1))}** |
-${axes.map((a) => `| Same letter: ${axisName(a)} | ${pct(axisAgree[a] / RETEST_N)} |`).join('\n')}
-
-Interpretation: letters are least stable for people near the midpoint. That's why the report always shows % strength per angle, writes balanced letters in lower case and names a "neighbour" type, and why the code is presented as a summary of four continuous scores, not a fixed category.
-
-## 3. Validity rules vs. simulated response styles
+## ${results.length + 1}. Validity rules vs. simulated response styles
 
 | Response style | ok | caution | invalid |
 |---|---:|---:|---:|

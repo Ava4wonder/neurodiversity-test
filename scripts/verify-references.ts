@@ -98,7 +98,10 @@ for (const ref of file.references) {
   if (cFirst && mySurname && !cFirst.includes(mySurname) && !mySurname.includes(cFirst))
     issues.push(`first author "${msg.author?.[0]?.family}"`);
   if (ref.volume && msg.volume && String(ref.volume) !== String(msg.volume)) issues.push(`volume ${msg.volume}`);
-  if (ref.pages && msg.page && norm(String(ref.pages)) !== norm(String(msg.page)).replace(/ /g, ' '))
+  // Crossref sometimes stores only the first page; accept a matching first page
+  const myFirst = norm(String(ref.pages ?? '')).split(' ')[0];
+  const crPages = norm(String(msg.page ?? ''));
+  if (ref.pages && msg.page && norm(String(ref.pages)) !== crPages && !(crPages.split(' ').length === 1 && myFirst === crPages))
     issues.push(`pages ${msg.page}`);
 
   const status = issues.length ? 'CHECK' : 'OK';

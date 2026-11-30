@@ -7,11 +7,18 @@
 # =============================================================================
 
 meta:
-  version: 0.2.0
+  version: 0.3.0
   status: draft
-  test_set_version: 0.2.0
-  type_set_version: 0.2.0
+  test_set_version: 0.3.0
+  type_set_version: 0.3.0
   changelog:
+    - version: 0.3.0
+      date: 2026-11-30
+      summary: >
+        Added light_code (3-letter light profile code over Brightness, Glare &
+        flicker and Light colour, same letter/clarity rules as the main code).
+        Support note now counts only Senses channels. Two new consistency
+        pairs (screens, evening light).
     - version: 0.2.0
       date: 2026-11-28
       summary: >
@@ -88,10 +95,29 @@ type_code:
   refs: [mccrae1989, pittenger2005, haslam2020]
 
 # -----------------------------------------------------------------------------
+# 3b. LIGHT CODE: same rules, over the light-profile axes -> 8 light types.
+#     Liking light (Brightness) and being bothered by harsh light (Glare &
+#     flicker) are separate axes because they are separate dimensions in the
+#     photosensitivity literature.
+# -----------------------------------------------------------------------------
+light_code:
+  method: axis_letters
+  axes: [LUX, GLR, TON]
+  midpoint: 50
+  borderline_clarity: 20
+  clarity_bands:
+    - { id: balanced, label: Balanced, min: 0 }
+    - { id: moderate, label: Moderate, min: 20 }
+    - { id: clear, label: Clear, min: 50 }
+    - { id: strong, label: Strong, min: 80 }
+  refs: [bossini2009, pierson2018, fotios2017]
+
+# -----------------------------------------------------------------------------
 # 4. SUPPORT NOTE (never a diagnosis). Shown when sensitivity is very high
 #    overall or across several channels.
 # -----------------------------------------------------------------------------
 support_note:
+  channel_dimensions: [SNS]
   min_axis_score: { SNS: 85 }
   min_channels_high: 4
   channel_high_score: 85
@@ -124,9 +150,11 @@ validity:
       - [SNS-05, SNS-06]
       - [SOC-02, SOC-08]
       - [CHG-01, CHG-05]
+      - [GLR-08, GLR-09]
+      - [EVE-01, EVE-04]
     flag_if_keyed_gap_at_least: 3
     caution_if_flagged: 2
-    invalid_if_flagged: 3
+    invalid_if_flagged: 4
   straightlining:
     max_identical_run: 12
     min_response_sd: 0.35

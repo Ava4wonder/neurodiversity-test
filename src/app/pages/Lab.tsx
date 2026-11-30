@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { bandFor, clarityOf, classifyAxes, type DimensionScore } from '../../engine';
-import { axes, content, dimById, typeById } from '../content';
+import { bandFor, clarityOf, classifyAxes, classifyLight, codeConfigFor, type DimensionScore } from '../../engine';
+import { axes, content, dimById, lightAxes, lightTypeById, typeById } from '../content';
+import { LightCard } from '../components/LightCard';
 import { AxisBar } from '../components/AxisBar';
 import { TypeCard } from '../components/TypeCard';
 import { demoSession } from '../lib/demo';
@@ -10,14 +11,15 @@ import type { SessionState } from '../state';
 /** Scoring playground: move angle scores and watch the code respond. */
 export function Lab({ onDemo }: { onDemo: (s: SessionState) => void }) {
   const dims = content.testSet.dimensions;
-  const cfg = content.scoring.type_code;
   const [scores, setScores] = useState<Record<string, number>>(() => Object.fromEntries(dims.map((d) => [d.id, 50])));
   const [demoType, setDemoType] = useState(content.typeSet.types[0].id);
+  const [demoLight, setDemoLight] = useState('');
 
   const dimScores: DimensionScore[] = useMemo(
     () =>
       dims.map((d) => {
         const s = scores[d.id];
+        const cfg = codeConfigFor(content, d);
         const clarity = Math.round(clarityOf(s, cfg.midpoint));
         return {
           dimensionId: d.id,
@@ -36,9 +38,11 @@ export function Lab({ onDemo }: { onDemo: (s: SessionState) => void }) {
           taskContributions: [],
         };
       }),
-    [scores, dims, cfg],
+    [scores, dims],
   );
   const cls = useMemo(() => classifyAxes(content, dimScores), [dimScores]);
+  const lightCls = useMemo(() => classifyLight(content, dimScores), [dimScores]);
+  const lightType = lightTypeById.get(lightCls.typeId ?? '') ?? content.typeSet.light_types[0];
   const type = typeById.get(cls.typeId ?? '') ?? content.typeSet.types[0];
 
   return (
@@ -54,9 +58,17 @@ export function Lab({ onDemo }: { onDemo: (s: SessionState) => void }) {
             type={type}
             axisScores={dimScores.filter((d) => axes.some((a) => a.id === d.dimensionId)).map((d) => ({ id: d.dimensionId, score: d.score, borderline: d.borderline }))}
             extras={extraLabels(dimScores)}
+            lightType={lightType}
             version={content.testSet.meta.version}
             date="preview"
           />
+          <div style={{ marginTop: 16 }}>
+            <LightCard
+              type={lightType}
+              axisScores={lightAxes.map((d) => ({ id: d.id, score: scores[d.id], borderline: dimScores.find((x) => x.dimensionId === d.id)!.borderline }))}
+              version={content.testSet.meta.version}
+            />
+          </div>
         </div>
         <div>
           <div className="card">
@@ -70,6 +82,7 @@ export function Lab({ onDemo }: { onDemo: (s: SessionState) => void }) {
             )}
             {dims.map((d) => (
               <div key={d.id} style={{ marginTop: 14 }}>
+                {d.id === lightAxes[0].id && <h3 style={{ marginTop: 24 }}>Light profile · {lightType.name} ({lightCls.displayCode})</h3>}
                 <AxisBar dim={d} score={dimScores.find((x) => x.dimensionId === d.id)!} />
                 <input
                   aria-label={`${d.name} score`}
@@ -98,7 +111,20 @@ export function Lab({ onDemo }: { onDemo: (s: SessionState) => void }) {
                   </option>
                 ))}
               </select>
-              <button className="btn" onClick={() => onDemo(demoSession(demoType))}>
+              <select
+                aria-label="Light type"
+                value={demoLight}
+                onChange={(e) => setDemoLight(e.target.value)}
+                style={{ padding: 8, borderRadius: 8, font: 'inherit', background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--line-strong)' }}
+              >
+                <option value="">Random light type</option>
+                {content.typeSet.light_types.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.code} · {t.name}
+                  </option>
+                ))}
+              </select>
+              <button className="btn" onClick={() => onDemo(demoSession(demoType, 7, demoLight || undefined))}>
                 Generate &amp; view report
               </button>
             </div>

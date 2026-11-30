@@ -34,8 +34,8 @@ export function Home({ session, onConsent, onStart, onResume, hasProgress, hasRe
         </div>
         <h1 style={{ marginTop: 26 }}>{testSet.meta.title}</h1>
         <p className="lead">
-          {testSet.meta.subtitle}. Find out how you respond to sound, light, texture, temperature, stimulation, people and change, and get one of 16
-          sensitivity types with a cartoon type card.
+          {testSet.meta.subtitle}. Find out how you respond to sound, light, texture, temperature, stimulation, people and change. You get one of 16
+          sensitivity types, one of {content.typeSet.light_types.length} light types, and a cartoon card for each.
         </p>
         <div className="row" style={{ justifyContent: 'center' }}>
           {hasResults && (
@@ -75,8 +75,9 @@ export function Home({ session, onConsent, onStart, onResume, hasProgress, hasRe
           ))}
         </div>
         <p className="small muted" style={{ marginTop: 14, marginBottom: 0 }}>
-          Plus {extraAngles.map((d) => d.name.toLowerCase()).join(', ')}, a sensory map (sound, light, touch, smell and taste, temperature and humidity)
-          and your ideal surroundings.
+          Plus {extraAngles.map((d) => d.name.toLowerCase()).join(', ')}, a sensory map (sound, light, touch, smell and taste, temperature and humidity),
+          your ideal surroundings, and a detailed <b>light profile</b>: brightness, glare and flicker, warm vs cool light, daylight and evening light, which
+          gives one of {content.typeSet.light_types.length} light types.
         </p>
       </div>
 

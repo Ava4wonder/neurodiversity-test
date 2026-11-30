@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | **Document** | 02: Test Set + Type Set specification |
-| **Source of truth** | [`content/test-set.yaml`](../content/test-set.yaml) (v0.2.0), [`content/type-set.yaml`](../content/type-set.yaml) (v0.2.0) |
+| **Source of truth** | [`content/test-set.yaml`](../content/test-set.yaml) (v0.3.0), [`content/type-set.yaml`](../content/type-set.yaml) (v0.3.0) |
 | **Generated views** | [Evidence matrix](generated/evidence-matrix.md) (every item with its evidence and sources) · [References](generated/references.md) |
 | **Rules** | [Guidelines](01-question-bank-design-guidelines.md) `G-*` and `T-*` |
 
-The YAML files are the specification. The frontend reads them at build time and the scripts validate, simulate and analyse them. This document explains their structure and records the design decisions for v0.2.
+The YAML files are the specification. The frontend reads them at build time and the scripts validate, simulate and analyse them. This document explains their structure and records the design decisions for v0.2 and the v0.3 light profile (§4).
 
 ---
 
@@ -22,6 +22,13 @@ The YAML files are the specification. The frontend reads them at build time and 
                  └──── e.g. F Q A R = "The Hearthkeeper" (1 of 16)
 
  Senses also has a SENSORY MAP: sound · light · touch & texture · smell & taste · temperature & humidity
+
+            LIGHT PROFILE (module: light, v0.3)
+ Brightness       L Luminous        ↔  D Dusky            Daylight & seasons  Sun-fuelled ↔ Season-steady
+ Glare & flicker  G Glare-sensitive ↔  H Hardy            Evening light       Night-light sensitive ↔ easy
+ Light colour     W Warm            ↔  C Cool
+                   └──── e.g. L G C = "The Northern Light" (1 of 8)
+ Glare & flicker has a LIGHT SENSITIVITY MAP: glare · flicker · stripes & patterns · screens
 ```
 
 Every angle is a continuum (0-100 toward its first pole). The code just records which side of the middle you're on, and the report always shows how far.
@@ -34,16 +41,16 @@ Every angle is a continuum (0-100 toward its first pole). The code just records 
 |---|---|
 | `meta` | id, title, version, status, minimum age, changelog |
 | `presentation` | items per page, fixed shuffle seed, back navigation |
-| `sections` | `traits` (interleaved), then `environment` (as listed) |
+| `sections` | `traits` (interleaved), `light` (interleaved), then `environment` (as listed) |
 | `response_scale` | 5-point labelled agreement scale, values 0-4 |
-| `dimensions` | the 7 angles (§2.2) |
+| `dimensions` | the 7 core angles (§2.2) and 5 light angles (§4) |
 | `items` | the statements (§2.3) |
 | `attention_checks` | 2 instructed-response items (not scored) |
 | `tasks` | optional Go/No-Go reaction task (feeds Focus style) |
 
 ### 2.2 Angle fields
 
-`id`, `role` (`axis` or `angle`), `name`, `question`, `construct`, `refs`, `poles` (exactly 2, each with `letter` (axes only), `name`, `short`, `description`, `strengths`, `watch_outs`, `tips`) and optional `channels` (`id`, `name`, `icon`, `tips.high`, `tips.low`).
+`id`, `module` (`core` default, or `light`), `role` (`axis` or `angle`), `name`, `question`, `construct`, `refs`, `poles` (exactly 2, each with `letter` (axes only), `name`, `short`, `description`, `strengths`, `watch_outs`, `tips`) and optional `channels` (`id`, `name`, `icon`, `tips.high`, `tips.low`).
 
 ### 2.3 Item fields
 
@@ -58,13 +65,13 @@ Every angle is a continuum (0-100 toward its first pole). The code just records 
 | `evidence` | ✓ | `level`, `basis`, `refs` |
 | `topic`, `icon` | environment items | used by the "ideal surroundings" panel |
 
-### 2.4 Inventory (v0.2.0)
+### 2.4 Inventory (v0.3.0, core module)
 
-52 scored items, 1 descriptive item, 2 attention checks (≈ 9 minutes).
+Whole test: 82 scored items, 1 descriptive item, 2 attention checks (≈ 14 minutes). Core module below; light module in §4.
 
 | Angle | Role | Scored items | established | emerging | Keyed toward 2nd pole |
 |---|---|---:|---:|---:|---:|
-| Senses (F/S) | axis | 14 | 6 | 8 | 6 |
+| Senses (F/S) | axis | 13 | 6 | 7 | 5 |
 | Stimulation (V/Q) | axis | 9 | 5 | 4 | 4 (+ choice item) |
 | People & mood (A/B) | axis | 8 | 4 | 4 | 4 |
 | Change (R/O) | axis | 8 | 5 | 3 | 3 |
@@ -74,13 +81,13 @@ Every angle is a continuum (0-100 toward its first pole). The code just records 
 
 (`ENV-02`, the sound choice item, feeds both Senses and Stimulation, so it is counted in both rows.)
 
-**Senses channels:** sound (SNS-01, SNS-02, ENV-01/02 sound), light (SNS-03, SNS-04, ENV-01), touch & texture (SNS-05, SNS-06, SNS-07 food texture), smell & taste (SNS-08, SNS-09), temperature & humidity (SNS-10, SNS-11, SNS-12 humidity).
+**Senses channels:** sound (SNS-01, SNS-02, ENV-02), light (SNS-03, SNS-04; the quick measure, with the light profile going deeper), touch & texture (SNS-05, SNS-06, SNS-07 food texture), smell & taste (SNS-08, SNS-09), temperature & humidity (SNS-10, SNS-11, SNS-12 humidity).
 
 **Environment section ("ideal surroundings"):**
 
 | ID | Topic | Format | Feeds |
 |---|---|---|---|
-| ENV-01 | light | bipolar (dimmer ↔ brighter) | Senses / light (dimmer = Fine-tuned) |
+| ENV-01 | light | bipolar (dimmer ↔ brighter) | **Brightness** (brighter = Luminous); moved from Senses in v0.3 |
 | ENV-02 | sound | choice (5 options) | Senses / sound **and** Stimulation |
 | ENV-03 | temperature | bipolar (cooler ↔ warmer) | descriptive only: a direction, not a sensitivity |
 
@@ -130,7 +137,43 @@ The first two letters (Senses × Stimulation) define 4 families, each with a mas
 - **Each angle:** description, strengths, watch-outs and tips of the pole you lean toward (`test-set.yaml → poles`). For a *balanced* angle, the report shows both poles. Every claim therefore traces back to one angle and its cited construct.
 - **Ideal surroundings:** channel tips (`channels[].tips`), pole tips, and your direct answers to ENV-01 to ENV-03.
 
-## 4. How to…
+## 4. Light profile module (v0.3)
+
+Light was a single Senses channel in v0.2, which was too coarse to separate people's light preferences. The light profile measures light from five angles, using 30 extra items in a "Your light world" section.
+
+### 4.1 Light angles and items
+
+| Angle | Role | Poles | Items | established | emerging | Channels |
+|---|---|---|---:|---:|---:|---|
+| Brightness (LUX) | light axis | **L**uminous ↔ **D**usky | 8 (incl. ENV-01) | 0 | 8 | – |
+| Glare & flicker (GLR) | light axis | **G**lare-sensitive ↔ **H**ardy | 9 | 4 | 5 | glare 3 · flicker 2 · stripes & patterns 2 · screens 2 |
+| Light colour (TON) | light axis | **W**arm ↔ **C**ool | 6 (2 either/or) | 0 | 6 | – |
+| Daylight & seasons (SUN) | light angle | Sun-fuelled ↔ Season-steady | 4 | 2 | 2 | – |
+| Evening light (EVE) | light angle | Night-light sensitive ↔ Night-light easy | 4 | 3 | 1 | – |
+
+**Design notes**
+- **Liking light is not the opposite of being bothered by it.** Photophilia and photophobia are separate dimensions [@bossini2009], so Brightness and Glare & flicker are separate axes. This is what lets the test tell apart someone who wants *bright but soft* light from someone who wants *dim* light.
+- **Brightness** items are *emerging*. Self-chosen light levels vary widely between people [@begemann1997; @vanduijnhoven2021], but no validated adult scale measures light-level preference directly.
+- **Glare & flicker** combines discomfort glare [@pierson2018], visual discomfort [@conlon1999], pattern glare with general-population norms [@evans2008] and flicker [@veitch2024]. Its four channels drive specific advice (e.g. flicker-free bulbs, matte surfaces, dark mode).
+- **Light colour** is personal: there is no universal pleasing colour temperature [@fotios2017], and warm vs cool light affects mood differently across people [@knez1995]. Two either/or items ask about home and work separately.
+- **Daylight & seasons** and **Evening light** rest on stronger evidence: seasonality in the general population [@kasper1989], and 50-fold differences in evening-light sensitivity [@phillips2019; @chang2015]. They're extra angles, not part of the light code, because they describe timing rather than the kind of light preferred.
+
+### 4.2 The 8 light types
+
+| Code | Light type | Emblem | Ideal light, in one line |
+|---|---|---|---|
+| LGW | The Golden Hour | sunset | bright and warm, but diffused, with no glare |
+| LGC | The Northern Light | aurora | bright, daylight-white, soft and even |
+| LHW | The Sunbather | sun | bright, warm, sunny, and glare is fine |
+| LHC | The Lighthouse | lighthouse | bright, crisp, cool task light |
+| DGW | The Candlelight | candle | low, warm, steady, no flicker |
+| DGC | The Moonlight | moon | low, cool, gentle, dark mode |
+| DHW | The Campfire | campfire | low, warm and cosy, unbothered by glare |
+| DHC | The Starlight | stars | low light with cool accents |
+
+Each light type has a practical `setup` (home, work, screens) with colour temperatures in kelvin. The report adds advice from the Evening light and Daylight & seasons angles and from any glare channels that score high.
+
+## 5. How to…
 
 **Add an item.** Choose the angle and which pole it points to (`keyed`), and a channel if it's a Senses item. Write it per guidelines §4, then fill `facet`, `rationale` and `evidence`. Then run `npm run validate && npm run verify-refs && npm run simulate && npm run docs`, bump the version and add a changelog line.
 
@@ -140,10 +183,11 @@ The first two letters (Senses × Stimulation) define 4 families, each with a mas
 
 **Add a fifth axis.** Add an angle with `role: axis` and lettered poles, append it to `scoring.yaml → type_code.axes`, and define all 2⁵ = 32 types (rule T-3 enforces this). This is a MAJOR change. Consider instead adding it as an extra angle.
 
-## 5. Known gaps (backlog)
+## 6. Known gaps (backlog)
 
 - No expert review, cognitive interviews or pilot data yet (roadmap phases 1-3).
 - Not normed: scores are relative to the scale midpoint, not to other people.
 - Axis independence is assumed, not yet shown. If two axes correlate strongly in the pilot, some types will be rare and the code may need revising.
 - Smell & taste and temperature & humidity rest mostly on *emerging* evidence.
 - Candidate additions: aesthetic sensitivity [@smolewska2006], a vestibular/movement channel, and social energy as a separate angle.
+- Light module: Brightness and Light colour have only *emerging* evidence (no validated adult scale yet), so a behavioural check with a tunable lamp is planned (guidelines §9, phase 4b). Consider a short "light at work" vs "light at home" split if pilot data shows people answer differently in the two contexts.

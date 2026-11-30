@@ -42,6 +42,8 @@ md += `## Descriptive-only items (shown in the report, not scored)\n\n| ID | Sta
   .map((i) => `| ${i.id} | ${esc(i.text)} | ${i.evidence.level} | ${esc(i.evidence.basis)} | ${cite(i.evidence.refs)} |`)
   .join('\n')}\n\n## Types\n\n| Code | Type | Family | Sources |\n|---|---|---|---|\n${c.typeSet.types
   .map((t) => `| ${t.code} | ${t.name} | ${c.typeSet.families.find((f) => f.id === t.family)?.name} | ${cite(t.refs)} |`)
+  .join('\n')}\n\n## Light types\n\n| Code | Light type | Home set-up | Sources |\n|---|---|---|---|\n${c.typeSet.light_types
+  .map((t) => `| ${t.code} | ${t.name} | ${esc(t.setup.home)} | ${cite(t.refs)} |`)
   .join('\n')}\n`;
 
 const usedBy = new Map<string, string[]>();
@@ -50,6 +52,7 @@ items.forEach((i) => i.evidence.refs.forEach((k) => add(k, i.id)));
 c.testSet.dimensions.forEach((d) => d.refs.forEach((k) => add(k, d.id)));
 c.typeSet.types.forEach((t) => t.refs.forEach((k) => add(k, t.id)));
 c.typeSet.families.forEach((f) => f.refs.forEach((k) => add(k, `family ${f.id}`)));
+c.typeSet.light_types.forEach((t) => t.refs.forEach((k) => add(k, `light type ${t.id}`)));
 
 const refsMd = `${header}# References
 

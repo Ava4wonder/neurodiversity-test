@@ -656,7 +656,7 @@ ul.ticks li + li {
 }
 .dimrow {
   display: grid;
-  grid-template-columns: minmax(130px, 200px) 1fr 92px;
+  grid-template-columns: minmax(130px, 200px) 1fr 112px;
   gap: 14px;
   align-items: center;
   padding: 9px 0;

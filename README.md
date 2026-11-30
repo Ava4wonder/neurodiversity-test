@@ -2,11 +2,11 @@
 
 *For minds that feel a little different.*
 
-An evidence-cited, **MBTI-style sensitivity test**. It looks at you from **4 core angles**, which form a 4-letter code (**16 types**), plus 3 extra angles, a sensory map (sound, light, touch, smell & taste, temperature & humidity) and your **ideal surroundings**. You get a visual report and a cartoon type card.
+An evidence-cited, **MBTI-style sensitivity test**. It looks at you from **4 core angles**, which form a 4-letter code (**16 types**), plus 3 extra angles, a sensory map (sound, light, touch, smell & taste, temperature & humidity) and your **ideal surroundings**. A detailed **light profile** adds a 3-letter light code (**8 light types**) with your ideal lighting. You get a visual report and cartoon cards.
 
 It is built for the many people who feel "a bit different", such as easily overloaded by noise, particular about textures or temperature, quick to get bored, or drained by other people's moods, but who don't meet (and aren't looking for) a diagnosis. Sensitivity is treated as a normal trait that everyone has to some degree.
 
-> **Not a diagnostic tool, and no type is better than another.** v0.2.0 is a *draft*: evidence-cited but not yet piloted or normed.
+> **Not a diagnostic tool, and no type is better than another.** v0.3.0 is a *draft*: evidence-cited but not yet piloted or normed.
 
 **Live:** https://ava4wonder.github.io/neurodiversity-test/
 
@@ -25,13 +25,35 @@ It is built for the many people who feel "a bit different", such as easily overl
 
 **Extra angles** (shown alongside the code): Daily rhythm (night owl ↔ early bird), Body signals (body-tuned ↔ body-quiet), Focus style (roaming ↔ deep).
 
-Every angle is a continuum. The report shows **% strength** for each one, writes near-middle ("balanced") letters in lower case, and names your **neighbour type**. This is because a 4-letter code is a summary, not a fixed identity (see [Scoring §9](docs/03-scoring-mechanism.md#9-simulation-results-v020-n--400-per-type)).
+Every angle is a continuum. The report shows **% strength** for each one, writes near-middle ("balanced") letters in lower case, and names your **neighbour type**. This is because a letter code is a summary, not a fixed identity (see [Scoring §9](docs/03-scoring-mechanism.md#9-simulation-results-v030-n--400-per-type)).
 
 <p align="center">
   <img src="docs/images/types.png" alt="Type gallery: Sanctuary family (rabbit) and Kaleidoscope family (hummingbird), four types each with heart/shield and sprout/plane badges" width="900">
 </p>
 
 **16 types in 4 families.** The first two letters set the family and mascot: Sanctuary 🐰 (FQ), Kaleidoscope 🐦 (FV), Adventure 🦦 (SV), Grounded 🐢 (SQ). Badges show the other two letters: ♥ Attuned / 🛡 Buffered, 🌱 Rooted / ✈ Open.
+
+## The light profile (v0.3)
+
+Light is measured from five angles, not just "bright vs dim":
+
+| Angle | Poles | Based on |
+|---|---|---|
+| **Brightness** | **L**uminous ↔ **D**usky | self-chosen light levels vary widely; photophilia |
+| **Glare & flicker** | **G**lare-sensitive ↔ **H**ardy | discomfort glare, pattern glare, flicker, visual discomfort |
+| **Light colour** | **W**arm ↔ **C**ool | personal colour-temperature preference |
+| Daylight & seasons | Sun-fuelled ↔ Season-steady | seasonality, daylight preference |
+| Evening light | Night-light sensitive ↔ Night-light easy | 50-fold individual differences in evening-light sensitivity |
+
+The first three form a light code and one of **8 light types**: The Golden Hour, The Northern Light, The Sunbather, The Lighthouse, The Candlelight, The Moonlight, The Campfire and The Starlight. Liking light and being bothered by harsh light are measured **separately**, because research treats them as distinct dimensions. That's how the test tells "bright but soft" apart from "dim". The report gives a light-sensitivity map (glare, flicker, stripes & patterns, screens) and concrete lighting set-ups for home, work, screens and evenings, with colour temperatures in kelvin.
+
+<p align="center">
+  <img src="docs/images/light-types.png" alt="The 8 light types with emblems: Golden Hour, Northern Light, Sunbather, Lighthouse, Candlelight, Moonlight, Campfire, Starlight" width="900">
+</p>
+
+<details><summary>Full light profile section of the report</summary>
+<p align="center"><img src="docs/images/light-profile.png" alt="Light profile: light type card, three light axis bars, light sensitivity map, daylight and evening light, ideal lighting cards" width="800"></p>
+</details>
 
 ## The three traceable documents
 
@@ -44,11 +66,11 @@ The frontend holds **no test content and no scoring logic of its own**. It reads
 | 3 | **Scoring Mechanism** | [docs/03-scoring-mechanism.md](docs/03-scoring-mechanism.md) | [`content/scoring.yaml`](content/scoring.yaml) → [`src/engine/`](src/engine) |
 | + | **Evidence base** | [evidence matrix](docs/generated/evidence-matrix.md), [references](docs/generated/references.md) | [`content/references.yaml`](content/references.yaml) |
 
-## What's in v0.2.0
+## What's in v0.3.0
 
-- **52 scored statements + 1 descriptive** (≈ 9 min), including MBTI-style either/or questions and an "ideal surroundings" section (light, sound, temperature). There is also an optional 90-second reaction game that feeds Focus style.
-- **Evidence on every item:** a level (*established* 28, *emerging* 25), a one-line basis and citations. **The level sets the scoring weight** (1 / 0.5 / 0). Humidity is scored at *emerging* weight, based on thermal-comfort research.
-- **60 references; all 55 DOIs verified against Crossref** (`npm run verify-refs`).
+- **82 scored statements + 1 descriptive** (≈ 14 min): 52 core and 30 in the "Your light world" section, including MBTI-style either/or questions and an "ideal surroundings" section. There is also an optional 90-second reaction game that feeds Focus style.
+- **Evidence on every item:** a level (*established* 37, *emerging* 45), a one-line basis and citations. **The level sets the scoring weight** (1 / 0.5 / 0). Humidity is scored at *emerging* weight, based on thermal-comfort research.
+- **74 references; all 69 DOIs verified against Crossref** (`npm run verify-refs`).
 - **Fully traceable reports:** item → keyed value → weight → angle score → letter → type, all shown on the results page.
 - **Response-quality checks:** attention checks, consistency pairs, straight-lining, speed.
 - Accessible: Atkinson Hyperlegible typeface, text size and spacing controls, dark mode, keyboard answering (1-5), mobile layout. Answers never leave the browser.
@@ -67,7 +89,7 @@ npm install
 npm run dev
 ```
 
-Pages: `#/` start · `#/test` · `#/results` · `#/types` (all 16 types) · `#/method` (everything rendered from the YAML files) · `#/lab` (move angle scores, preview any type's report).
+Pages: `#/` start · `#/test` · `#/results` · `#/types` (16 types + 8 light types) · `#/method` (everything rendered from the YAML files) · `#/lab` (move angle scores, preview any type's report).
 
 ## The iteration loop
 
@@ -84,15 +106,15 @@ flowchart LR
 
 | Command | What it does |
 |---|---|
-| `npm run validate` | Checks the guideline rules: coverage, pole balance, wording, evidence levels, citation integrity, all 16 codes mapped exactly once, families and versions. Blocks the build on errors. |
+| `npm run validate` | Checks the guideline rules: coverage, pole balance, wording, evidence levels, citation integrity, all 16 main codes and all 8 light codes mapped exactly once, families and versions. Blocks the build on errors. |
 | `npm run verify-refs` | Checks every DOI against Crossref → `reports/reference-verification.md`. Behind an HTTPS proxy, run it with `NODE_USE_ENV_PROXY=1`. |
 | `npm run simulate` | Code recovery, **retest stability of the code**, and validity-rule checks on synthetic respondents → `reports/simulation-report.md` |
 | `npm run analyze -- <folder>` | Pilot item analysis (α, item-total r, inter-correlations, type distribution, scores by self-reported neurodivergence) → `reports/item-analysis.md` |
 | `npm run docs` | Regenerates `docs/generated/`; CI fails if it's stale. |
-| `npm test` | 22 unit tests for the scoring engine. |
+| `npm test` | 29 unit tests for the scoring engine. |
 | `npm run build` | validate → type-check → production build. |
 
-**Current results:** 0 validator errors and 0 warnings · 55/55 DOIs verified · 96 % simulated code recovery · retest: 47 % same full code overall, 79 % when no angle is balanced, 81-85 % same letter per angle · 22/22 tests passing.
+**Current results:** 0 validator errors and 0 warnings · 69/69 DOIs verified · 96 % simulated recovery for both codes · retest: same full code 45 % (4-letter) / 56 % (light), and 74 % / 78 % when no angle is balanced · 29/29 tests passing.
 
 ## Project layout
 
@@ -117,7 +139,7 @@ See [guidelines §9](docs/01-question-bank-design-guidelines.md#9-validation-roa
 1. Expert content review
 2. Cognitive interviews
 3. Pilot, n ≥ 300 (α/ω ≥ .70, 7-factor structure, independent axes)
-4. Convergent validity (HSPS, AASP, BSSS, ECS, IUS-12, MCTQ, MAIA, MWQ)
+4. Convergent validity (HSPS, AASP, BSSS, ECS, IUS-12, MCTQ, MAIA, MWQ; for light: PAQ, Visual Discomfort Scale, Pattern Glare Test, SPAQ, LEBA), plus a tunable-lamp check of the light code
 5. Test-retest (≥ 80 % same letter per axis)
 6. Norms and type base-rates
 

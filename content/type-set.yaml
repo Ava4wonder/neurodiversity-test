@@ -17,10 +17,16 @@
 # =============================================================================
 
 meta:
-  version: 0.2.0
+  version: 0.3.0
   status: draft
-  test_set_version: 0.2.0
+  test_set_version: 0.3.0
   changelog:
+    - version: 0.3.0
+      date: 2026-11-30
+      summary: >
+        Added 8 light types from the 3-letter light code (Brightness L/D,
+        Glare & flicker G/H, Light colour W/C), each with an emblem and a
+        practical lighting set-up for home, work and screens.
     - version: 0.2.0
       date: 2026-11-28
       summary: >
@@ -247,3 +253,126 @@ types:
       to change. Navigators adapt to most environments without much strain,
       which makes them good at supporting more sensitive people around them.
     refs: [lionetti2018, doherty1997, oreg2003]
+
+# =============================================================================
+#  LIGHT TYPES: 8 types from the 3-letter light code, in
+#  scoring.yaml -> light_code.axes order:
+#     Brightness (L Luminous / D Dusky) · Glare & flicker (G Glare-sensitive /
+#     H Hardy) · Light colour (W Warm / C Cool)
+#  `setup` is practical advice (not clinical). Colour temperatures are given in
+#  kelvin (K): about 2700 K = warm white, 4000 K = neutral, 5000 K+ = cool/daylight.
+# =============================================================================
+light_types:
+  - id: LGW
+    code: LGW
+    name: The Golden Hour
+    emblem: sunset
+    palette: { primary: "#E8913A", secondary: "#F7C66B", background: "#FFF5E6", ink: "#5A3210" }
+    tagline: Loves bright, warm light, as long as it's soft.
+    summary: >
+      You feel best with plenty of warm light, but glare and flicker bother
+      you. Think late-afternoon sun: bright, golden and diffused.
+    setup:
+      home: Plenty of warm-white light (2700-3000 K) from several diffused sources such as shades, frosted bulbs and uplighters; sheer curtains to soften direct sun.
+      work: A bright, warm desk lamp with a diffuser, placed to the side to avoid screen glare; sit near a window but out of direct sun.
+      screens: A matte or anti-glare screen at moderate brightness; warm night mode in the evening.
+    refs: [begemann1997, pierson2018, fotios2017]
+  - id: LGC
+    code: LGC
+    name: The Northern Light
+    emblem: aurora
+    palette: { primary: "#3F8FB5", secondary: "#9FD9C8", background: "#EAF5F8", ink: "#12384A" }
+    tagline: Bright, clear light, never harsh.
+    summary: >
+      You like a bright, crisp, daylight-white environment, but glare and
+      flicker get to you. Your ideal is the soft, even light of a north-facing
+      window.
+    setup:
+      home: Bright neutral-to-cool white (4000-5000 K) from diffused or indirect fittings; avoid bare bulbs and spotlights.
+      work: A shaded or north-facing window seat, an indirect daylight-white lamp and flicker-free lighting; avoid glossy desks.
+      screens: An anti-glare filter, moderate brightness and a high refresh rate.
+    refs: [begemann1997, pierson2018, fotios2017]
+  - id: LHW
+    code: LHW
+    name: The Sunbather
+    emblem: sun
+    palette: { primary: "#F2A30F", secondary: "#F26B3A", background: "#FFF7E3", ink: "#5C3A00" }
+    tagline: Soaks up warm, bright light like a sunny afternoon.
+    summary: >
+      Bright, warm light energises you and glare rarely bothers you. You're
+      happiest in sunny rooms and outdoors.
+    setup:
+      home: Bright warm-white light (about 3000 K) and sunny spots; keep curtains open during the day.
+      work: Sit by a window; add a bright, warm lamp for grey days.
+      screens: Default settings suit you; switch to warm night mode in the evening.
+    refs: [begemann1997, pierson2018, fotios2017]
+  - id: LHC
+    code: LHC
+    name: The Lighthouse
+    emblem: lighthouse
+    palette: { primary: "#2F6FB0", secondary: "#F2C14E", background: "#EAF1FA", ink: "#0F2640" }
+    tagline: Bright, crisp light keeps you sharp.
+    summary: >
+      You like strong, daylight-white light and glare rarely gets to you.
+      Bright, crisp lighting helps you feel alert and focused.
+    setup:
+      home: Bright neutral-to-cool white (4000-5000 K) for daytime activities; switch to warmer lamps late in the evening.
+      work: Bright, daylight-white task lighting; open-plan, brightly lit spaces suit you.
+      screens: Bright screens are fine during the day; dim and warm them in the evening for sleep.
+    refs: [begemann1997, souman2018, fotios2017]
+  - id: DGW
+    code: DGW
+    name: The Candlelight
+    emblem: candle
+    palette: { primary: "#C8642E", secondary: "#F4C27A", background: "#FCF0E6", ink: "#4A1F0A" }
+    tagline: A soft, warm glow, with no glare and no flicker.
+    summary: >
+      You feel best in low, warm, gentle light, and glare and flicker bother
+      you. Think candlelight: soft, golden and steady.
+    setup:
+      home: Several small, low lamps with warm-white (2200-2700 K) dimmable bulbs at or below eye level; avoid bright ceiling downlights.
+      work: A dimmable warm desk lamp you control, and a seat away from harsh overhead lights and direct sun.
+      screens: Dark mode, lower brightness, warm night mode and an anti-glare screen.
+    refs: [vanduijnhoven2021, pierson2018, fotios2017]
+  - id: DGC
+    code: DGC
+    name: The Moonlight
+    emblem: moon
+    palette: { primary: "#5B6FC8", secondary: "#B9C4F2", background: "#EEF0FB", ink: "#1E2552" }
+    tagline: Cool, quiet, low light, like a clear night.
+    summary: >
+      You prefer low, cool, gentle light and are sensitive to glare and
+      flicker. Dim, calm spaces with a soft neutral or cool tone feel best.
+    setup:
+      home: Low-level neutral white (3500-4000 K), indirect and dimmable; blinds for very bright days.
+      work: Turn down or switch off overhead light where you can; use a small neutral desk lamp and a matte screen.
+      screens: Dark mode, low brightness and an anti-glare filter.
+    refs: [vanduijnhoven2021, pierson2018, fotios2017]
+  - id: DHW
+    code: DHW
+    name: The Campfire
+    emblem: campfire
+    palette: { primary: "#D9482B", secondary: "#F2A541", background: "#FDEEE8", ink: "#4F150A" }
+    tagline: Cosy, warm and low, and happy in any light.
+    summary: >
+      You like low, warm, cosy lighting, but glare and flicker rarely bother
+      you. You can work anywhere and create a warm glow wherever you settle.
+    setup:
+      home: Warm, low lamps (about 2700 K) for the evening; candles or fairy lights if you like them.
+      work: A warm desk lamp makes a bright office feel more like home.
+      screens: Default settings are fine; warm night mode in the evening.
+    refs: [vanduijnhoven2021, pierson2018, fotios2017]
+  - id: DHC
+    code: DHC
+    name: The Starlight
+    emblem: stars
+    palette: { primary: "#4A4FA8", secondary: "#8FD3E8", background: "#ECEDF8", ink: "#191C4A" }
+    tagline: Low light, cool tones, unfazed by glare.
+    summary: >
+      You prefer low light with a cool, clear tone, and glare and flicker
+      rarely bother you. Dim, modern spaces with cool accents suit you.
+    setup:
+      home: Low, cool-white accent lighting (about 4000 K), dimmers and indirect light strips.
+      work: Turn down the overhead light if you can; use a cool desk lamp for detailed tasks.
+      screens: Comfortable on screens; lower the brightness at night and switch to warm mode before bed.
+    refs: [vanduijnhoven2021, pierson2018, fotios2017]

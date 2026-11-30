@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import { runScoring, type Report } from '../../engine';
-import { axes, content, dimById, extraAngles, familyById, itemById, typeById } from '../content';
+import { axes, content, dimById, extraAngles, familyById, itemById, lightTypeById, typeById } from '../content';
 import { AxisBar } from '../components/AxisBar';
 import { Cite, EvidenceBadge } from '../components/Citations';
 import { StatusIcon } from '../components/Icons';
 import { SensoryMap } from '../components/SensoryMap';
 import { Surroundings } from '../components/Surroundings';
+import { LightProfile } from '../components/LightProfile';
 import { TypeCard } from '../components/TypeCard';
 import { downloadJson, downloadSvgAsPng } from '../lib/download';
 import { extraLabels, leanPole } from '../lib/profile';
@@ -87,6 +88,7 @@ export function Results({ session, update, onRetake, onStart }: Props) {
         research: session.research,
         summary: {
           code: cls.code,
+          lightCode: report.light.code,
           typeId: cls.typeId,
           dimensions: Object.fromEntries(dimensions.map((d) => [d.dimensionId, d.score])),
           channels: Object.fromEntries(senses.channels.map((c) => [c.channelId, c.score])),
@@ -130,6 +132,7 @@ export function Results({ session, update, onRetake, onStart }: Props) {
             type={type}
             axisScores={axes.map((d) => ({ id: d.id, score: scoreOf(d.id).score, borderline: scoreOf(d.id).borderline }))}
             extras={extraLabels(dimensions)}
+            lightType={report.light.typeId ? lightTypeById.get(report.light.typeId) : undefined}
             date={date}
             version={report.versions.testSet}
           />
@@ -221,6 +224,8 @@ export function Results({ session, update, onRetake, onStart }: Props) {
         })}
       </div>
 
+      <LightProfile report={report} />
+
       <div className="grid-2" style={{ marginTop: 20 }}>
         <div className="card">
           <h2>Three extra angles</h2>
@@ -248,7 +253,7 @@ export function Results({ session, update, onRetake, onStart }: Props) {
       <div className="card" style={{ marginTop: 20 }}>
         <h2>Your ideal surroundings</h2>
         <p className="muted small">Practical settings that suit your profile, based on your sensory channels, your angles and your direct preference answers.</p>
-        <Surroundings dims={dimensions} responses={session.responses} />
+        <Surroundings dims={dimensions} responses={session.responses} lightTypeId={report.light.typeId} />
       </div>
 
       {cls.supportNote && (
@@ -303,6 +308,34 @@ export function Results({ session, update, onRetake, onStart }: Props) {
               {content.scoring.type_code.borderline_clarity} (within ±{content.scoring.type_code.borderline_clarity / 2} points), which is roughly the measurement
               error. The neighbour type flips your least-clear angle.
             </p>
+          </div>
+        </details>
+
+        <details className="disclose">
+          <summary>From scores to your light code ({report.light.displayCode})</summary>
+          <div className="table-wrap">
+            <table className="data">
+              <tbody>
+                {report.light.letters.map((l) => {
+                  const d = scoreOf(l.dimensionId);
+                  const dim = dimById.get(l.dimensionId)!;
+                  return (
+                    <tr key={l.dimensionId}>
+                      <td>
+                        {dim.name} ({dim.poles[0].letter}/{dim.poles[1].letter})
+                      </td>
+                      <td className="num">{d.score ?? '–'}</td>
+                      <td>
+                        <b>{l.borderline ? l.letter.toLowerCase() : l.letter}</b> {dim.poles[l.poleIndex].name}
+                      </td>
+                      <td className="num">clarity {d.clarity ?? '–'}</td>
+                      <td>{d.clarityBand?.label}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p className="tiny muted">Same rules as the main code, applied to the light axes (scoring.yaml → light_code).</p>
           </div>
         </details>
 

@@ -12,7 +12,7 @@
 # =============================================================================
 
 meta:
-  version: 0.2.0
+  version: 0.3.0
   style: APA 7 (rendered from fields)
 
 references:
@@ -713,3 +713,166 @@ references:
     pages: 17-40
     doi: 10.1111/j.1467-6494.1989.tb00759.x
     supports: MBTI scales behave as continuous dimensions, so we report % strength and borderline axes rather than hard letters only.
+  # ---------------------------------------------------------------- v0.3: light profile
+  - key: begemann1997
+    type: article
+    authors: Begemann, S. H. A., van den Beld, G. J., & Tenner, A. D.
+    year: 1997
+    title: Daylight, artificial light and people in an office environment, overview of visual and biological responses
+    container: International Journal of Industrial Ergonomics
+    volume: 20
+    issue: 3
+    pages: 231-239
+    doi: 10.1016/S0169-8141(96)00053-4
+    supports: Self-chosen lighting levels vary widely between people (Brightness angle).
+
+  - key: vanduijnhoven2021
+    type: article
+    authors: van Duijnhoven, J., Aarts, M. P. J., & Kort, H. S. M.
+    year: 2021
+    title: "Personal lighting conditions of office workers: An exploratory field study"
+    container: Lighting Research & Technology
+    volume: 53
+    issue: 4
+    pages: 285-310
+    doi: 10.1177/1477153520976940
+    supports: Large individual differences in the light people actually receive and choose (Brightness angle).
+
+  - key: souman2018
+    type: article
+    authors: Souman, J. L., Tinga, A. M., te Pas, S. F., van Ee, R., & Vlaskamp, B. N. S.
+    year: 2018
+    title: "Acute alerting effects of light: A systematic literature review"
+    container: Behavioural Brain Research
+    volume: 337
+    pages: 228-239
+    doi: 10.1016/j.bbr.2017.09.016
+    supports: Bright white light raises self-rated alertness; colour-temperature effects on alertness are mixed (Brightness, Light colour).
+
+  - key: bossini2009
+    type: article
+    authors: Bossini, L., Martinucci, M., Paolini, M., & Castrogiovanni, P.
+    year: 2009
+    title: Photosensitivity in panic disorder
+    container: Depression and Anxiety
+    volume: 26
+    issue: 1
+    doi: 10.1002/da.20477
+    supports: The Photosensitivity Assessment Questionnaire measures photophobia (light avoidance) and photophilia (light seeking) as separate dimensions.
+
+  - key: pierson2018
+    type: article
+    authors: Pierson, C., Wienold, J., & Bodart, M.
+    year: 2018
+    title: Review of factors influencing discomfort glare perception from daylight
+    container: LEUKOS
+    volume: 14
+    issue: 3
+    pages: 111-148
+    doi: 10.1080/15502724.2018.1428617
+    supports: Discomfort glare varies strongly between individuals (Glare & flicker angle).
+
+  - key: evans2008
+    type: article
+    authors: Evans, B. J. W., & Stevenson, S. J.
+    year: 2008
+    title: "The Pattern Glare Test: A review and determination of normative values"
+    container: Ophthalmic and Physiological Optics
+    volume: 28
+    issue: 4
+    pages: 295-309
+    doi: 10.1111/j.1475-1313.2008.00578.x
+    supports: Discomfort from striped patterns (pattern glare) varies in the general population, with normative values (patterns channel).
+
+  - key: veitch2024
+    type: article
+    authors: Veitch, J. A., & Miller, N. J.
+    year: 2024
+    title: Effects of temporal light modulation on individuals sensitive to pattern glare
+    container: LEUKOS
+    volume: 20
+    issue: 3
+    pages: 310-346
+    doi: 10.1080/15502724.2023.2299210
+    supports: People sensitive to pattern glare respond more to light flicker (flicker channel).
+
+  - key: fotios2017
+    type: article
+    authors: Fotios, S.
+    year: 2017
+    title: A revised Kruithof graph based on empirical data
+    container: LEUKOS
+    volume: 13
+    issue: 1
+    pages: 3-17
+    doi: 10.1080/15502724.2016.1159137
+    supports: No universal "pleasing" colour temperature at a given light level; preference is largely personal (Light colour angle).
+
+  - key: knez1995
+    type: article
+    authors: Knez, I.
+    year: 1995
+    title: Effects of indoor lighting on mood and cognition
+    container: Journal of Environmental Psychology
+    volume: 15
+    issue: 1
+    pages: 39-51
+    doi: 10.1016/0272-4944(95)90013-6
+    supports: Warm vs cool white light affects mood differently across people (Light colour angle).
+
+  - key: kasper1989
+    type: article
+    authors: Kasper, S., Wehr, T. A., Bartko, J. J., Gaist, P. A., & Rosenthal, N. E.
+    year: 1989
+    title: "Epidemiological findings of seasonal changes in mood and behavior: A telephone survey of Montgomery County, Maryland"
+    container: Archives of General Psychiatry
+    volume: 46
+    issue: 9
+    pages: 823-833
+    doi: 10.1001/archpsyc.1989.01810090065010
+    supports: Seasonal changes in mood and energy are common in the general population (Daylight & seasons angle).
+
+  - key: haans2014
+    type: article
+    authors: Haans, A.
+    year: 2014
+    title: The natural preference in people's appraisal of light
+    container: Journal of Environmental Psychology
+    volume: 39
+    pages: 51-61
+    doi: 10.1016/j.jenvp.2014.04.001
+    supports: People tend to prefer daylight over electric light (Daylight & seasons angle).
+
+  - key: siraji2023
+    type: article
+    authors: Siraji, M. A., Lazar, R. R., van Duijnhoven, J., Schlangen, L. J. M., Haque, S., Kalavally, V., Vetter, C., Glickman, G. L., Smolders, K. C. H. J., & Spitschan, M.
+    year: 2023
+    title: An inventory of human light exposure behaviour
+    container: Scientific Reports
+    volume: 13
+    doi: 10.1038/s41598-023-48241-y
+    supports: Light-related habits (time outdoors, light and screens before bed, blue-light filters) are measurable individual differences (LEBA).
+
+  - key: phillips2019
+    type: article
+    authors: Phillips, A. J. K., Vidafar, P., Burns, A. C., McGlashan, E. M., Anderson, C., Rajaratnam, S. M. W., Lockley, S. W., & Cain, S. W.
+    year: 2019
+    title: High sensitivity and interindividual variability in the response of the human circadian system to evening light
+    container: Proceedings of the National Academy of Sciences
+    volume: 116
+    issue: 24
+    pages: 12019-12024
+    doi: 10.1073/pnas.1901824116
+    supports: Sensitivity to evening light (melatonin suppression) differs more than 50-fold between people (Evening light angle).
+
+  - key: chang2015
+    type: article
+    authors: Chang, A.-M., Aeschbach, D., Duffy, J. F., & Czeisler, C. A.
+    year: 2015
+    title: Evening use of light-emitting eReaders negatively affects sleep, circadian timing, and next-morning alertness
+    container: Proceedings of the National Academy of Sciences
+    volume: 112
+    issue: 4
+    pages: 1232-1237
+    doi: 10.1073/pnas.1418490112
+    supports: Bright screens before bed delay sleep and the body clock (Evening light angle).

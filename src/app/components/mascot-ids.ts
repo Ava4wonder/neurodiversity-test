@@ -11,3 +11,6 @@ export const MASCOT_IDS = [
   'turtle',
   'chameleon',
 ];
+
+/** Light-type emblems that have an illustration in LightEmblem.tsx. */
+export const EMBLEM_IDS = ['sunset', 'aurora', 'sun', 'lighthouse', 'candle', 'moon', 'campfire', 'stars'];

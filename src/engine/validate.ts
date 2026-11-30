@@ -30,7 +30,10 @@ function checkBands(bands: Band[], name: string, err: (r: string, m: string) => 
  * `extraCitedKeys`: reference keys cited in docs ("[@key]").
  * `knownMascots`: mascots the frontend can draw.
  */
-export function validateContent(content: Content, opts: { extraCitedKeys?: string[]; knownMascots?: string[] } = {}): ValidationResult {
+export function validateContent(
+  content: Content,
+  opts: { extraCitedKeys?: string[]; knownMascots?: string[]; knownEmblems?: string[] } = {},
+): ValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
   const { testSet, typeSet, scoring, references } = content;
@@ -162,36 +165,56 @@ export function validateContent(content: Content, opts: { extraCitedKeys?: strin
   if (testSet.attention_checks.length < 1) warn('G-6.1', 'No attention checks defined');
   for (const t of testSet.tasks) cite(`Task ${t.id}`, t.refs);
 
-  // ------------------------------------------------------------ type code & types
-  const axes = scoring.type_code.axes;
-  const axisDefs = axes.map((a) => testSet.dimensions.find((d) => d.id === a));
-  axes.forEach((a, i) => {
-    if (!axisDefs[i]) err('T-2', `type_code axis ${a} is not a dimension`);
-    else if (axisDefs[i]!.role !== 'axis') err('T-2', `type_code axis ${a} must have role: axis`);
-  });
-  const axisRoleDims = testSet.dimensions.filter((d) => d.role === 'axis').map((d) => d.id);
-  axisRoleDims.forEach((d) => !axes.includes(d) && err('T-2', `Dimension ${d} has role axis but is not in type_code.axes`));
+  // ------------------------------------------------------------ code systems & types
+  const codeSystems = [
+    { name: 'type_code', module: 'core', cfg: scoring.type_code, types: typeSet.types as { id: string; code: string }[] },
+    { name: 'light_code', module: 'light', cfg: scoring.light_code, types: (typeSet.light_types ?? []) as { id: string; code: string }[] },
+  ];
+  for (const sys of codeSystems) {
+    if (!sys.cfg) {
+      err('T-2', `scoring.${sys.name} is missing`);
+      continue;
+    }
+    const axes = sys.cfg.axes;
+    const axisDefs = axes.map((a) => testSet.dimensions.find((d) => d.id === a));
+    axes.forEach((a, i) => {
+      const def = axisDefs[i];
+      if (!def) err('T-2', `${sys.name} axis ${a} is not a dimension`);
+      else if (def.role !== 'axis') err('T-2', `${sys.name} axis ${a} must have role: axis`);
+      else if ((def.module ?? 'core') !== sys.module) err('T-2', `${sys.name} axis ${a} must have module: ${sys.module}`);
+    });
+    testSet.dimensions
+      .filter((d) => d.role === 'axis' && (d.module ?? 'core') === sys.module && !axes.includes(d.id))
+      .forEach((d) => err('T-2', `Dimension ${d.id} has role axis in module ${sys.module} but is not in ${sys.name}.axes`));
+    const codes = new Map<string, string>();
+    for (const t of sys.types) {
+      if (codes.has(t.code)) err('T-3', `Code ${t.code} is used by both ${codes.get(t.code)} and ${t.id}`);
+      codes.set(t.code, t.id);
+      if (t.code.length !== axes.length) err('T-3', `${t.id}: code ${t.code} must have ${axes.length} letters`);
+      [...t.code].forEach((letter, i) => {
+        const def = axisDefs[i];
+        if (def && !def.poles.some((p) => p.letter === letter)) err('T-3', `${t.id}: letter ${letter} is not a pole of ${def.id}`);
+      });
+    }
+    const combos = axisDefs.reduce<string[]>((acc, def) => (def ? acc.flatMap((c) => def.poles.map((p) => c + (p.letter ?? '?'))) : acc), ['']);
+    for (const c of combos) if (!codes.has(c)) err('T-3', `${sys.name}: no type defined for code ${c}`);
+    checkBands(sys.cfg.clarity_bands, `${sys.name}.clarity_bands`, err);
+    cite(`scoring.${sys.name}`, sys.cfg.refs);
+  }
 
+  // main types: families, mascots, palettes, refs
   const families = new Map(typeSet.families.map((f) => [f.id, f]));
   for (const f of typeSet.families) {
     if (opts.knownMascots && !opts.knownMascots.includes(f.mascot)) err('T-5', `Family ${f.id}: mascot "${f.mascot}" has no illustration`);
     if (!f.refs?.length) err('G-7.5', `Family ${f.id} must cite at least one reference`);
     cite(`Family ${f.id}`, f.refs);
   }
-  const codes = new Map<string, string>();
   for (const t of typeSet.types) {
-    if (codes.has(t.code)) err('T-3', `Code ${t.code} is used by both ${codes.get(t.code)} and ${t.id}`);
-    codes.set(t.code, t.id);
-    if (t.code.length !== axes.length) err('T-3', `${t.id}: code ${t.code} must have ${axes.length} letters`);
-    [...t.code].forEach((letter, i) => {
-      const def = axisDefs[i];
-      if (def && !def.poles.some((p) => p.letter === letter)) err('T-3', `${t.id}: letter ${letter} is not a pole of ${def.id}`);
-    });
     const fam = families.get(t.family);
     if (!fam) err('T-4', `${t.id}: unknown family ${t.family}`);
     else
       for (const [axis, letter] of Object.entries(fam.letters)) {
-        const idx = axes.indexOf(axis);
+        const idx = scoring.type_code.axes.indexOf(axis);
         if (idx < 0 || t.code[idx] !== letter) err('T-4', `${t.id}: code ${t.code} does not match family ${fam.id} (${axis}=${letter})`);
       }
     for (const [k, v] of Object.entries(t.palette ?? {})) if (!HEX.test(v)) err('T-6', `${t.id}: palette.${k} "${v}" is not a #RRGGBB colour`);
@@ -199,9 +222,14 @@ export function validateContent(content: Content, opts: { extraCitedKeys?: strin
     if (!t.refs?.length) err('G-7.5', `Type ${t.id} must cite at least one reference`);
     cite(`Type ${t.id}`, t.refs);
   }
-  // every combination of letters must have exactly one type
-  const combos = axisDefs.reduce<string[]>((acc, def) => (def ? acc.flatMap((c) => def.poles.map((p) => c + (p.letter ?? '?'))) : acc), ['']);
-  for (const c of combos) if (!codes.has(c)) err('T-3', `No type defined for code ${c}`);
+  // light types: emblems, palettes, set-up, refs
+  for (const t of typeSet.light_types ?? []) {
+    if (opts.knownEmblems && !opts.knownEmblems.includes(t.emblem)) err('T-5', `Light type ${t.id}: emblem "${t.emblem}" has no illustration`);
+    for (const [k, v] of Object.entries(t.palette ?? {})) if (!HEX.test(v)) err('T-6', `${t.id}: palette.${k} "${v}" is not a #RRGGBB colour`);
+    if (!t.setup?.home || !t.setup?.work || !t.setup?.screens) err('T-8', `Light type ${t.id} needs setup.home, setup.work and setup.screens`);
+    if (!t.refs?.length) err('G-7.5', `Light type ${t.id} must cite at least one reference`);
+    cite(`Light type ${t.id}`, t.refs);
+  }
 
   // ------------------------------------------------------------ scoring
   const taskIds = new Set(testSet.tasks.map((t) => t.id));
@@ -214,9 +242,9 @@ export function validateContent(content: Content, opts: { extraCitedKeys?: strin
     taskWeight.set(c.dimension, (taskWeight.get(c.dimension) ?? 0) + c.weight);
   }
   for (const [d, w] of taskWeight) if (w >= 0.5) err('S-2', `Task weights for ${d} sum to ${w}; must be < 0.5`);
-  checkBands(scoring.type_code.clarity_bands, 'clarity_bands', err);
   checkBands(scoring.channel_bands, 'channel_bands', err);
-  for (const id of Object.keys(scoring.support_note.min_axis_score)) if (!dimIds.has(id)) err('S-5', `support_note references unknown dimension ${id}`);
+  for (const id of [...Object.keys(scoring.support_note.min_axis_score), ...(scoring.support_note.channel_dimensions ?? [])])
+    if (!dimIds.has(id)) err('S-5', `support_note references unknown dimension ${id}`);
   for (const [a, b] of scoring.validity.consistency_pairs.pairs) {
     const ia = testSet.items.find((i) => i.id === a);
     const ib = testSet.items.find((i) => i.id === b);
@@ -227,7 +255,6 @@ export function validateContent(content: Content, opts: { extraCitedKeys?: strin
     }
   }
   cite('scoring.task_integration', scoring.task_integration.refs);
-  cite('scoring.type_code', scoring.type_code.refs);
   cite('scoring.validity', scoring.validity.refs);
 
   for (const k of refKeys) if (!cited.has(k)) warn('G-7.1', `Reference ${k} is never cited`);
@@ -237,9 +264,11 @@ export function validateContent(content: Content, opts: { extraCitedKeys?: strin
     errors,
     warnings,
     stats: {
-      axes: axes.length,
-      angles: testSet.dimensions.length - axes.length,
+      axes: scoring.type_code.axes.length,
+      lightAxes: scoring.light_code?.axes.length ?? 0,
+      angles: testSet.dimensions.filter((d) => d.role === 'angle').length,
       types: typeSet.types.length,
+      lightTypes: typeSet.light_types?.length ?? 0,
       items: active.length,
       scoredItems: scored.length,
       descriptiveOnly: active.length - scored.length,

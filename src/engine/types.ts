@@ -44,6 +44,8 @@ export interface Channel {
  */
 export interface Dimension {
   id: string;
+  /** which profile the angle belongs to; each module has its own code (default: core) */
+  module?: 'core' | 'light';
   role: 'axis' | 'angle';
   name: string;
   question: string;
@@ -183,6 +185,20 @@ export interface TypeDef {
   mascot?: string;
 }
 
+export interface LightTypeDef {
+  id: string;
+  /** letter code, one letter per axis in scoring.light_code.axes order */
+  code: string;
+  name: string;
+  emblem: string;
+  palette: Palette;
+  tagline: string;
+  summary: string;
+  /** practical lighting set-up */
+  setup: { home: string; work: string; screens: string };
+  refs: string[];
+}
+
 export interface TypeSet {
   meta: {
     version: string;
@@ -192,9 +208,19 @@ export interface TypeSet {
   };
   families: Family[];
   types: TypeDef[];
+  light_types: LightTypeDef[];
 }
 
 // ---------------------------------------------------------------- scoring
+export interface CodeConfig {
+  method: 'axis_letters';
+  axes: string[];
+  midpoint: number;
+  borderline_clarity: number;
+  clarity_bands: Band[];
+  refs: string[];
+}
+
 export interface Band {
   id: string;
   label: string;
@@ -230,16 +256,11 @@ export interface ScoringConfig {
     contributions: TaskContribution[];
     min_valid_go_trials: number;
   };
-  type_code: {
-    method: 'axis_letters';
-    axes: string[];
-    midpoint: number;
-    borderline_clarity: number;
-    clarity_bands: Band[];
-    refs: string[];
-  };
+  type_code: CodeConfig;
+  light_code: CodeConfig;
   channel_bands: Band[];
   support_note: {
+    channel_dimensions: string[];
     min_axis_score: Record<string, number>;
     min_channels_high: number;
     channel_high_score: number;
@@ -409,6 +430,8 @@ export interface Report {
   versions: { testSet: string; typeSet: string; scoring: string };
   dimensions: DimensionScore[];
   classification: Classification;
+  /** light profile code (scoring.light_code) */
+  light: Classification;
   validity: Validity;
   tasksCompleted: string[];
 }

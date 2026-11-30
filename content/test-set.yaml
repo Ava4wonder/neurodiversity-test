@@ -9,6 +9,8 @@
 #   - Scores run 0-100 toward the FIRST pole (50 = midpoint).
 #   - `role: axis` dimensions form the 4-letter type code (scoring.yaml).
 #   - `role: angle` dimensions are shown alongside the code.
+#   - `module: light` dimensions form the separate LIGHT PROFILE: its axes
+#     make the 3-letter light code (scoring.yaml -> light_code).
 #   - `keyed: forward` = agreeing (or a higher value on a bipolar item) moves
 #     the person toward the FIRST pole; `reverse` toward the second.
 #   - Every item carries `evidence` (level + refs into references.yaml). The
@@ -20,13 +22,22 @@ meta:
   id: sensitivity-type-profile
   title: Sensitivity Type Profile
   subtitle: For minds that feel a little different
-  version: 0.2.0
+  version: 0.3.0
   status: draft            # draft -> pilot -> validated
   language: en
   min_age: 16
-  estimated_minutes: 9
-  guidelines_version: 0.2.0
+  estimated_minutes: 14
+  guidelines_version: 0.3.0
   changelog:
+    - version: 0.3.0
+      date: 2026-11-30
+      summary: >
+        Added a LIGHT PROFILE module: 3 light axes forming a 3-letter light
+        code (Brightness L/D, Glare & flicker G/H, Light colour W/C; 8 light
+        types) and 2 extra light angles (Daylight & seasons, Evening light).
+        30 new evidence-cited items in a "Your light world" section; Glare &
+        flicker has 4 channels (glare, flicker, stripes & patterns, screens).
+        ENV-01 (dim vs bright preference) moved from Senses to Brightness.
     - version: 0.2.0
       date: 2026-11-28
       summary: >
@@ -58,6 +69,14 @@ sections:
       answers and no "better" end of any scale. Go with your first instinct.
     order: interleaved
     attention_checks: true
+  - id: light
+    title: Your light world
+    intro: >
+      Now a closer look at light: how bright you like it, how glare and
+      flicker feel, which light colour suits you, and how daylight and evening
+      light affect you. This builds your light profile.
+    order: interleaved
+    attention_checks: false
   - id: environment
     title: Your ideal surroundings
     intro: >
@@ -343,6 +362,197 @@ dimensions:
         strengths: [Sustained focus and careful thinking]
         watch_outs: [Interruptions are costly for you]
         tips: [Block uninterrupted time for important work]
+
+  # ------------------------------------------------------------- LIGHT PROFILE (module: light)
+  #  Three light axes form the 3-letter light code (scoring.yaml -> light_code);
+  #  two extra light angles are shown alongside it. Liking light (photophilia)
+  #  and being bothered by harsh light (photophobia) are measured separately,
+  #  because research treats them as distinct dimensions (Bossini et al.).
+  - id: LUX
+    module: light
+    role: axis
+    name: Brightness
+    question: How much light do you like around you?
+    construct: >
+      Preferred light level for everyday activities and attraction to light
+      (photophilia), versus a preference for low, soft light.
+    refs: [begemann1997, vanduijnhoven2021, bossini2009, souman2018]
+    poles:
+      - letter: L
+        name: Luminous
+        short: You feel best with plenty of light.
+        description: >
+          Bright, light-filled spaces lift your energy and focus. Dim rooms can
+          feel heavy or make you sleepy.
+        strengths:
+          - Light gives you a reliable boost in energy and focus
+          - Comfortable in bright, open spaces
+        watch_outs:
+          - Gloomy rooms and dark winter days can drag you down
+        tips:
+          - Sit near a window and add a bright task lamp
+          - Get outdoor light early in the day
+      - letter: D
+        name: Dusky
+        short: You feel best in soft, low light.
+        description: >
+          Low, gentle light helps you settle and focus; bright overhead
+          lighting can feel like too much.
+        strengths:
+          - Calm, cosy atmospheres help you think and relax
+          - Comfortable working in softer light
+        watch_outs:
+          - Brightly lit offices or shops can feel draining
+        tips:
+          - Use several small lamps instead of one bright ceiling light
+          - Choose dimmable lights
+  - id: GLR
+    module: light
+    role: axis
+    name: Glare & flicker
+    question: How comfortable are you with glare, flicker and harsh visual patterns?
+    construct: >
+      Visual discomfort threshold: discomfort from glare, flicker,
+      high-contrast stripes and bright screens (photophobia, pattern glare),
+      versus tolerance of harsh light.
+    refs: [conlon1999, pierson2018, evans2008, veitch2024, bossini2009]
+    poles:
+      - letter: G
+        name: Glare-sensitive
+        short: Glare, flicker and harsh patterns bother you.
+        description: >
+          Your eyes react quickly to harsh light. Glare off shiny surfaces,
+          flickering lamps, bold stripes or a bright white screen can tire your
+          eyes or give you a headache.
+        strengths:
+          - Spots lighting that will tire other people too
+          - Notices subtle changes in light quality
+        watch_outs:
+          - Flickering or glaring lights can cause eye strain and headaches
+        tips:
+          - Choose flicker-free, diffused lights and matte surfaces
+          - Use sunglasses, a cap or an anti-glare screen filter
+      - letter: H
+        name: Hardy
+        short: Glare and flicker rarely bother you.
+        description: >
+          Harsh light, stripes and bright screens rarely get to you, so you can
+          work under almost any lighting.
+        strengths:
+          - Comfortable under almost any lighting
+          - Can use screens for long stretches
+        watch_outs:
+          - You may not notice when lighting is tiring for others
+        tips:
+          - Check with more sensitive people before switching on harsh lights
+          - Still take regular screen breaks for your eyes
+    channels:
+      - id: glare
+        name: Glare
+        icon: glare
+        tips:
+          high: Diffuse light, blinds or sheer curtains, matte surfaces; sunglasses outdoors
+          low: Sunny spots and shiny surfaces are fine for you
+      - id: flicker
+        name: Flicker
+        icon: flicker
+        tips:
+          high: Use flicker-free LED bulbs and high-refresh screens; avoid old fluorescent tubes
+          low: Flicker is rarely an issue for you
+      - id: patterns
+        name: Stripes & patterns
+        icon: patterns
+        tips:
+          high: Plain, low-contrast surfaces around your workspace; avoid bold stripes
+          low: Bold patterns and busy visuals are fine for you
+      - id: screens
+        name: Screens
+        icon: screen
+        tips:
+          high: Lower screen brightness, dark mode or warm night mode, and regular breaks
+          low: Default screen settings suit you; still take breaks
+  - id: TON
+    module: light
+    role: axis
+    name: Light colour
+    question: Do you prefer warm, golden light or cool, crisp light?
+    construct: >
+      Preferred colour temperature of light for everyday activities, from
+      warm (yellowish, about 2700 K) to cool (bluish-white, 5000 K and above).
+    refs: [fotios2017, knez1995, souman2018]
+    poles:
+      - letter: W
+        name: Warm
+        short: You prefer warm, golden light.
+        description: >
+          Yellowish, golden light feels cosy and natural to you; cool white
+          light can feel harsh or clinical.
+        strengths:
+          - Creates warm, welcoming spaces
+          - Warm light helps you relax
+        watch_outs:
+          - Cool office lighting may feel uncomfortable for long periods
+        tips:
+          - Choose warm-white bulbs (about 2700-3000 K) at home
+          - Add a warm desk lamp if your workplace is cool-lit
+      - letter: C
+        name: Cool
+        short: You prefer cool, crisp light.
+        description: >
+          Bluish-white, daylight-like light feels clear and energising to you;
+          very warm light can feel murky or sleepy.
+        strengths:
+          - Crisp light helps you feel alert
+          - Comfortable in daylight-white offices
+        watch_outs:
+          - Cool light late in the evening may keep you up
+        tips:
+          - Use neutral to cool white (about 4000-5000 K) for work areas
+          - Switch to warmer light in the evening
+  - id: SUN
+    module: light
+    role: angle
+    name: Daylight & seasons
+    question: How much do daylight and the seasons affect your mood and energy?
+    construct: >
+      Dependence of mood and energy on daylight, weather and season
+      (seasonality), and seeking out natural light.
+    refs: [kasper1989, haans2014, siraji2023]
+    poles:
+      - name: Sun-fuelled
+        short: Daylight and sunny seasons power your mood and energy.
+        description: You feel noticeably better on bright days and in summer, and the darker months can drain your energy.
+        strengths: [Gets a big boost from time outdoors]
+        watch_outs: [Dark winter months can lower your energy]
+        tips: [Get outside in morning daylight every day, especially in winter]
+      - name: Season-steady
+        short: Your energy stays fairly even through grey days and seasons.
+        description: Weather and season make little difference to how you feel.
+        strengths: [Steady energy whatever the weather]
+        watch_outs: [You may underestimate how much daylight helps sleep and alertness]
+        tips: [Still get some outdoor light each day for your body clock]
+  - id: EVE
+    module: light
+    role: angle
+    name: Evening light
+    question: How much does light in the evening affect your sleep?
+    construct: >
+      Sensitivity of winding down and sleep to light and screens in the
+      evening.
+    refs: [phillips2019, chang2015, siraji2023]
+    poles:
+      - name: Night-light sensitive
+        short: Evening light and screens easily keep you awake.
+        description: Bright light or screens late in the evening make it harder for you to wind down and fall asleep.
+        strengths: [Dim, warm evenings help you sleep well]
+        watch_outs: [Late screens or a bright bathroom can push your sleep later]
+        tips: [Dim and warm the lights 1-2 hours before bed and use night mode or put screens away]
+      - name: Night-light easy
+        short: Evening light rarely affects your sleep.
+        description: You fall asleep fairly easily, even after a brightly lit evening.
+        strengths: [Flexible evenings without sleep trouble]
+        watch_outs: [Late light can still shift your body clock without you noticing]
+        tips: [Keep the bedroom dark for the deepest sleep]
 
 # -----------------------------------------------------------------------------
 #  ITEMS
@@ -981,6 +1191,385 @@ items:
     status: draft
 
   # ===========================================================================
+  #  LIGHT SECTION ("Your light world"): feeds the light profile
+  # ===========================================================================
+  - id: LUX-01
+    section: light
+    dimension: LUX
+    keyed: forward
+    text: "I feel most comfortable when a room is brightly lit."
+    facet: light-level preference
+    evidence:
+      level: emerging
+      refs: [begemann1997, bossini2009]
+      basis: "Self-chosen light levels vary widely between people; photophilia (light seeking) is a measured dimension of photosensitivity"
+    rationale: Core Luminous preference.
+    status: draft
+  - id: LUX-02
+    section: light
+    dimension: LUX
+    keyed: reverse
+    text: "I prefer softly lit rooms, even during the day."
+    facet: low-light preference
+    evidence:
+      level: emerging
+      refs: [begemann1997, vanduijnhoven2021]
+      basis: "Individual differences in preferred and self-chosen lighting"
+    rationale: Core Dusky preference.
+    status: draft
+  - id: LUX-03
+    section: light
+    dimension: LUX
+    keyed: forward
+    text: "Dim rooms make me feel sleepy or low."
+    facet: light for alertness
+    evidence:
+      level: emerging
+      refs: [souman2018]
+      basis: "Bright white light raises self-rated alertness on average; how much people rely on it varies"
+    rationale: Need for light to feel alert.
+    status: draft
+  - id: LUX-04
+    section: light
+    dimension: LUX
+    keyed: forward
+    text: "When I read or work, I like strong, bright light on the page or screen."
+    facet: task light level
+    evidence:
+      level: emerging
+      refs: [begemann1997, vanduijnhoven2021]
+      basis: "Preferred task illuminance varies widely between office workers"
+    rationale: Task-light preference.
+    status: draft
+  - id: LUX-05
+    section: light
+    dimension: LUX
+    keyed: reverse
+    text: "I feel calm and comfortable in dimly lit places, like a café with low lighting."
+    facet: comfort in low light
+    evidence:
+      level: emerging
+      refs: [bossini2009]
+      basis: "Preference for low light (low photophilia)"
+    rationale: Dusky-pole comfort; examples illustrate one setting.
+    status: draft
+  - id: LUX-06
+    section: light
+    format: bipolar
+    dimension: LUX
+    keyed: forward
+    text: "When you relax at home, which light level feels best?"
+    poles: ["Soft and dim", "Bright and strong"]
+    facet: relaxing light level
+    evidence:
+      level: emerging
+      refs: [begemann1997]
+      basis: "Preferred light level differs between people and activities"
+    rationale: MBTI-style either/or item for Brightness.
+    status: draft
+  - id: LUX-07
+    section: light
+    dimension: LUX
+    keyed: reverse
+    text: "Bright overhead lighting makes a room feel less cosy to me."
+    facet: overhead light
+    evidence:
+      level: emerging
+      refs: [vanduijnhoven2021]
+      basis: "Personal lighting choices vary; overhead vs local light is a common point of difference"
+    rationale: Dusky-pole counterpart.
+    status: draft
+  - id: GLR-01
+    section: light
+    dimension: GLR
+    channel: glare
+    keyed: forward
+    text: "Glare from shiny surfaces or a low sun bothers me more than it seems to bother others."
+    facet: discomfort glare
+    evidence:
+      level: established
+      refs: [pierson2018, conlon1999]
+      basis: "Discomfort glare varies strongly between individuals; visual discomfort is measured by a validated scale"
+    rationale: Glare channel.
+    status: draft
+  - id: GLR-02
+    section: light
+    dimension: GLR
+    channel: glare
+    keyed: forward
+    text: "I reach for sunglasses on days other people find only moderately bright."
+    facet: sunlight avoidance
+    evidence:
+      level: emerging
+      refs: [bossini2009]
+      basis: "Light-avoidance behaviour is part of the photophobia dimension (PAQ)"
+    rationale: Behavioural glare marker.
+    status: draft
+  - id: GLR-03
+    section: light
+    dimension: GLR
+    channel: glare
+    keyed: reverse
+    text: "Bright sunlight rarely makes me squint or look away."
+    facet: glare tolerance
+    evidence:
+      level: established
+      refs: [conlon1999]
+      basis: "Reverse pole of visual discomfort"
+    rationale: Hardy-pole glare item; paired with GLR-01 for consistency.
+    status: draft
+  - id: GLR-04
+    section: light
+    dimension: GLR
+    channel: flicker
+    keyed: forward
+    text: "I notice flicker in lamps or screens that other people don't see."
+    facet: flicker detection
+    evidence:
+      level: emerging
+      refs: [veitch2024]
+      basis: "Sensitivity to light flicker differs between people and is higher in those sensitive to pattern glare"
+    rationale: Flicker channel.
+    status: draft
+  - id: GLR-05
+    section: light
+    dimension: GLR
+    channel: flicker
+    keyed: forward
+    text: "Flickering or buzzing lights quickly give me tired eyes or a headache."
+    facet: flicker discomfort
+    evidence:
+      level: emerging
+      refs: [veitch2024, conlon1999]
+      basis: "Flicker and visual discomfort; examples describe one discomfort"
+    rationale: Flicker channel.
+    status: draft
+  - id: GLR-06
+    section: light
+    dimension: GLR
+    channel: patterns
+    keyed: forward
+    text: "Bold stripes, like on blinds, escalator steps or some clothes, are uncomfortable to look at."
+    facet: pattern glare
+    evidence:
+      level: established
+      refs: [evans2008, conlon1999]
+      basis: "Pattern glare has normative values in the general population (Pattern Glare Test); stripes are a classic visual-discomfort trigger"
+    rationale: Patterns channel.
+    status: draft
+  - id: GLR-07
+    section: light
+    dimension: GLR
+    channel: patterns
+    keyed: reverse
+    text: "I'm comfortable looking at bold, high-contrast patterns for a long time."
+    facet: pattern tolerance
+    evidence:
+      level: established
+      refs: [evans2008]
+      basis: "Reverse pole of pattern glare"
+    rationale: Hardy-pole pattern item.
+    status: draft
+  - id: GLR-08
+    section: light
+    dimension: GLR
+    channel: screens
+    keyed: forward
+    text: "Bright white screens tire my eyes quickly."
+    facet: screen discomfort
+    evidence:
+      level: emerging
+      refs: [conlon1999, siraji2023]
+      basis: "Visual discomfort applied to screens; use of blue-light filters is a measured light habit"
+    rationale: Screens channel; paired with GLR-09 for consistency.
+    status: draft
+  - id: GLR-09
+    section: light
+    dimension: GLR
+    channel: screens
+    keyed: reverse
+    text: "I can look at a bright screen for hours without my eyes getting tired."
+    facet: screen tolerance
+    evidence:
+      level: emerging
+      refs: [conlon1999]
+      basis: "Reverse pole of screen discomfort"
+    rationale: Hardy-pole screen item.
+    status: draft
+  - id: TON-01
+    section: light
+    format: bipolar
+    dimension: TON
+    keyed: reverse
+    text: "Which light colour feels best to you at home?"
+    poles: ["Warm, golden light", "Cool, bluish-white light"]
+    facet: home colour preference
+    evidence:
+      level: emerging
+      refs: [fotios2017, knez1995]
+      basis: "Preferred colour temperature is largely personal; there is no single pleasing value"
+    rationale: MBTI-style either/or item; right pole (cool) points away from Warm.
+    status: draft
+  - id: TON-02
+    section: light
+    format: bipolar
+    dimension: TON
+    keyed: reverse
+    text: "Which light colour helps you concentrate best?"
+    poles: ["Warm, golden light", "Cool, daylight-white light"]
+    facet: work colour preference
+    evidence:
+      level: emerging
+      refs: [souman2018, knez1995]
+      basis: "Colour temperature effects on alertness and mood are mixed and differ between people"
+    rationale: Either/or item for task lighting.
+    status: draft
+  - id: TON-03
+    section: light
+    dimension: TON
+    keyed: forward
+    text: "Cool, bluish-white light feels harsh or clinical to me."
+    facet: aversion to cool light
+    evidence:
+      level: emerging
+      refs: [knez1995]
+      basis: "Warm vs cool light affects mood differently across people"
+    rationale: Warm-pole item.
+    status: draft
+  - id: TON-04
+    section: light
+    dimension: TON
+    keyed: reverse
+    text: "Crisp, daylight-white light makes me feel clear-headed and awake."
+    facet: cool light for alertness
+    evidence:
+      level: emerging
+      refs: [souman2018]
+      basis: "Some studies find higher alertness under cooler light; findings are mixed"
+    rationale: Cool-pole item.
+    status: draft
+  - id: TON-05
+    section: light
+    dimension: TON
+    keyed: forward
+    text: "Warm, yellowish light makes a room feel right to me."
+    facet: warm light comfort
+    evidence:
+      level: emerging
+      refs: [fotios2017]
+      basis: "Personal preference for warm colour temperatures"
+    rationale: Warm-pole item.
+    status: draft
+  - id: TON-06
+    section: light
+    dimension: TON
+    keyed: reverse
+    text: "Very warm, orange-ish light makes me feel sleepy or gloomy."
+    facet: aversion to warm light
+    evidence:
+      level: emerging
+      refs: [knez1995]
+      basis: "Warm vs cool light affects mood differently across people"
+    rationale: Cool-pole item.
+    status: draft
+  - id: SUN-01
+    section: light
+    dimension: SUN
+    keyed: forward
+    text: "My mood and energy drop noticeably in the darker months of the year."
+    facet: seasonality
+    evidence:
+      level: established
+      refs: [kasper1989]
+      basis: "Seasonal changes in mood and energy are common in the general population (Seasonal Pattern Assessment Questionnaire)"
+    rationale: Core seasonality item.
+    status: draft
+  - id: SUN-02
+    section: light
+    dimension: SUN
+    keyed: forward
+    text: "On grey, overcast days I feel more tired than on sunny days."
+    facet: weather sensitivity
+    evidence:
+      level: emerging
+      refs: [kasper1989, haans2014]
+      basis: "Weather-related changes in mood and energy"
+    rationale: Short-term daylight sensitivity.
+    status: draft
+  - id: SUN-03
+    section: light
+    dimension: SUN
+    keyed: forward
+    text: "I try to spend time outside in daylight whenever I can."
+    facet: daylight seeking
+    evidence:
+      level: established
+      refs: [siraji2023, haans2014]
+      basis: "Time spent outdoors is a measured light-exposure behaviour (LEBA); people tend to prefer daylight"
+    rationale: Daylight-seeking behaviour.
+    status: draft
+  - id: SUN-04
+    section: light
+    dimension: SUN
+    keyed: reverse
+    text: "I feel about the same whether it's sunny or overcast."
+    facet: weather independence
+    evidence:
+      level: emerging
+      refs: [kasper1989]
+      basis: "Reverse pole of weather sensitivity"
+    rationale: Season-steady counterpart.
+    status: draft
+  - id: EVE-01
+    section: light
+    dimension: EVE
+    keyed: forward
+    text: "Bright lights or screens late in the evening make it hard for me to fall asleep."
+    facet: evening light and sleep
+    evidence:
+      level: established
+      refs: [chang2015, phillips2019]
+      basis: "Evening light delays sleep and the body clock, and sensitivity differs more than 50-fold between people"
+    rationale: Core evening-light item; paired with EVE-04 for consistency.
+    status: draft
+  - id: EVE-02
+    section: light
+    dimension: EVE
+    keyed: forward
+    text: "I dim the lights or switch screens to night mode in the evening to help me wind down."
+    facet: evening light habits
+    evidence:
+      level: established
+      refs: [siraji2023]
+      basis: "Light use before bedtime and blue-light filtering are measured light-exposure behaviours (LEBA)"
+    rationale: Behavioural marker.
+    status: draft
+  - id: EVE-03
+    section: light
+    dimension: EVE
+    keyed: forward
+    text: "Even a small light in the bedroom can stop me sleeping well."
+    facet: light at night
+    evidence:
+      level: emerging
+      refs: [phillips2019]
+      basis: "High individual sensitivity of the circadian system to low light levels"
+    rationale: Sensitivity to light at night.
+    status: draft
+  - id: EVE-04
+    section: light
+    dimension: EVE
+    keyed: reverse
+    text: "I fall asleep easily even after an evening in bright light or on screens."
+    facet: evening light tolerance
+    evidence:
+      level: established
+      refs: [phillips2019]
+      basis: "Reverse pole of evening-light sensitivity"
+    rationale: Night-light easy counterpart.
+    status: draft
+
+  # ===========================================================================
   #  ENVIRONMENT SECTION ("ideal surroundings")
   # ===========================================================================
   - id: ENV-01
@@ -988,17 +1577,16 @@ items:
     format: bipolar
     topic: light
     icon: light
-    dimension: SNS
-    channel: light
-    keyed: reverse           # left (dimmer) = Fine-tuned
+    dimension: LUX
+    keyed: forward           # right (brighter) = Luminous
     text: When you can choose, what kind of lighting do you prefer for everyday tasks?
     poles: [Much dimmer than most people like, Much brighter than most people like]
     facet: lighting preference
     evidence:
       level: emerging
-      refs: [conlon1999]
-      basis: "Preference for dimmer light reflects visual discomfort"
-    rationale: Lighting preference as an everyday proxy for visual sensitivity.
+      refs: [begemann1997, bossini2009]
+      basis: "Preferred light level varies widely between people (light seeking vs low-light preference)"
+    rationale: Direct brightness preference; moved from Senses to the Brightness angle in v0.3.
     status: draft
   - id: ENV-02
     section: environment
