@@ -4,7 +4,9 @@ import { checkValidity } from './validity';
 import type { Content, Report, Session } from './types';
 
 export * from './types';
-export { parseContent, activeItems, formatOf, itemDimensions, itemWeight } from './load';
+export { parseContent, activeItems, formatOf, isOptionItem, itemDimensions, itemWeight } from './load';
+export * as color from './color';
+export { mainPalette, lightPalette, checkPalette } from './palette';
 export { buildQuestionOrder, paginateBySection } from './order';
 export type { Question } from './order';
 export { scoreDimensions, bandFor, keyValue, mapTo100, clarityOf, codeConfigFor } from './score';

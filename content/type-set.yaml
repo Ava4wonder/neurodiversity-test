@@ -17,10 +17,18 @@
 # =============================================================================
 
 meta:
-  version: 0.3.0
+  version: 0.4.0
   status: draft
-  test_set_version: 0.3.0
+  test_set_version: 0.4.0
   changelog:
+    - version: 0.4.0
+      date: 2026-12-02
+      summary: >
+        All 24 palettes are now generated from palette_rules (Oklch) so colour
+        encodes the letters: main types = family hue, Change depth, People &
+        mood accent; light types = Warm amber / Cool sky hue, Luminous light
+        card / Dusky dark card, Glare-sensitive soft / Hardy vivid chroma.
+        Checked for WCAG contrast and distinctness.
     - version: 0.3.0
       date: 2026-11-30
       summary: >
@@ -36,6 +44,47 @@ meta:
     - version: 0.1.0
       date: 2026-11-27
       summary: Condition-associated prototype types (superseded; see git history).
+
+# =============================================================================
+#  PALETTE RULES (Oklch: l = lightness 0-1, c = chroma, hue in degrees)
+#  Every type palette is GENERATED from these rules by `npm run palettes`,
+#  so colour encodes the letters. `npm run validate` fails if a palette
+#  drifts from its rule or breaks the contrast and distinctness checks.
+#   Main types:  hue = family (Senses x Stimulation); depth = Change
+#                (Rooted deeper, Open lighter); accent hue = People & mood
+#                (Attuned rose, Buffered sand)
+#   Light types: hue = Light colour (Warm amber, Cool sky blue);
+#                card lightness = Brightness (Luminous light card, Dusky dark
+#                card); chroma = Glare & flicker (Glare-sensitive soft and
+#                muted, Hardy vivid)
+# =============================================================================
+palette_rules:
+  main:
+    family_hue: { FQ: 300, FV: 32, SV: 232, SQ: 150 }
+    primary:
+      R: { l: 0.48, c: 0.13 }
+      O: { l: 0.60, c: 0.15 }
+    secondary_hue: { A: 5, B: 85 }
+    secondary: { l: 0.80, c: 0.10 }
+    background: { l: 0.965, c: 0.02 }
+    ink: { l: 0.26, c: 0.06 }
+  light:
+    hue: { W: 62, C: 245 }
+    background:
+      L: { l: 0.965, c: 0.025 }
+      D: { l: 0.27, c: 0.04 }
+    ink:
+      L: { l: 0.25, c: 0.05 }
+      D: { l: 0.94, c: 0.03 }
+    primary_l: { L: 0.58, D: 0.78 }
+    secondary_l: { L: 0.82, D: 0.62 }
+    chroma:
+      G: { primary: 0.07, secondary: 0.05 }
+      H: { primary: 0.16, secondary: 0.12 }
+  checks:
+    min_text_contrast: 4.5     # WCAG 1.4.3 (text)
+    min_graphic_contrast: 3.0  # WCAG 1.4.11 (graphics, large letters)
+    min_delta_e: 0.04          # Oklab distance between any two palettes of the same set
 
 families:
   - id: FQ
@@ -69,7 +118,7 @@ types:
     code: FQAR
     family: FQ
     name: The Hearthkeeper
-    palette: { primary: "#7C5CD6", secondary: "#F4A9C0", background: "#F3EFFD", ink: "#2B1E5C" }
+    palette: { primary: "#6A499B", secondary: "#F5A3B5", background: "#F5F1FF", ink: "#291C3C" }
     tagline: Creates calm, safe places where people can breathe.
     summary: >
       You notice a lot through your senses, prefer a calm pace, feel the moods
@@ -81,7 +130,7 @@ types:
     code: FQAO
     family: FQ
     name: The Poet
-    palette: { primary: "#9A6FE0", secondary: "#8FD3E8", background: "#F5F0FE", ink: "#33205E" }
+    palette: { primary: "#8F68CB", secondary: "#F5A3B5", background: "#F5F1FF", ink: "#291C3C" }
     tagline: Feels everything deeply and lets life surprise it.
     summary: >
       Fine-tuned senses, a love of calm, strong emotional attunement and an
@@ -93,7 +142,7 @@ types:
     code: FQBR
     family: FQ
     name: The Artisan
-    palette: { primary: "#6A5AB8", secondary: "#F2C36B", background: "#F1F0FA", ink: "#241D4F" }
+    palette: { primary: "#6A499B", secondary: "#DBB970", background: "#F5F1FF", ink: "#291C3C" }
     tagline: Precise senses, steady hands, a calm workshop.
     summary: >
       You register sensory detail strongly and like calm, but keep an even
@@ -104,7 +153,7 @@ types:
     code: FQBO
     family: FQ
     name: The Naturalist
-    palette: { primary: "#8C7AD8", secondary: "#9BD39A", background: "#F3F2FC", ink: "#2A2457" }
+    palette: { primary: "#8F68CB", secondary: "#DBB970", background: "#F5F1FF", ink: "#291C3C" }
     tagline: Quietly observant, curious about what comes next.
     summary: >
       Sensitive senses and a preference for calm, together with emotional
@@ -118,7 +167,7 @@ types:
     code: FVAR
     family: FV
     name: The Choreographer
-    palette: { primary: "#E8573F", secondary: "#FFC857", background: "#FFF0EA", ink: "#5A1A0E" }
+    palette: { primary: "#993B2B", secondary: "#F5A3B5", background: "#FFF0EC", ink: "#3C1710" }
     tagline: Loves intensity, on a well-planned stage.
     summary: >
       You feel sensory input strongly and still crave vivid experiences, you're
@@ -130,7 +179,7 @@ types:
     code: FVAO
     family: FV
     name: The Spark
-    palette: { primary: "#F2643D", secondary: "#FF9EC4", background: "#FFF1E8", ink: "#5A1E0E" }
+    palette: { primary: "#CA5843", secondary: "#F5A3B5", background: "#FFF0EC", ink: "#3C1710" }
     tagline: All senses on, chasing the next bright idea.
     summary: >
       Fine-tuned senses, a big appetite for stimulation, strong attunement to
@@ -142,7 +191,7 @@ types:
     code: FVBR
     family: FV
     name: The Connoisseur
-    palette: { primary: "#D94F4F", secondary: "#F6C28B", background: "#FDEDEC", ink: "#4F1414" }
+    palette: { primary: "#993B2B", secondary: "#DBB970", background: "#FFF0EC", ink: "#3C1710" }
     tagline: Seeks rich experiences and savours every detail.
     summary: >
       You register sensations strongly and enjoy intense, high-quality
@@ -154,7 +203,7 @@ types:
     code: FVBO
     family: FV
     name: The Kaleidoscope
-    palette: { primary: "#EE6A4D", secondary: "#6FD3B5", background: "#FFF0EC", ink: "#561C10" }
+    palette: { primary: "#CA5843", secondary: "#DBB970", background: "#FFF0EC", ink: "#3C1710" }
     tagline: Vivid, changeable and endlessly curious.
     summary: >
       Fine-tuned senses, a hunger for stimulation, emotional independence and
@@ -167,7 +216,7 @@ types:
     code: SVAR
     family: SV
     name: The Host
-    palette: { primary: "#2E8FB0", secondary: "#FFC857", background: "#E9F6F8", ink: "#0F3646" }
+    palette: { primary: "#08668A", secondary: "#F5A3B5", background: "#E7F6FF", ink: "#022838" }
     tagline: Brings people together and keeps good times running.
     summary: >
       Steady senses, a taste for lively settings, warm attunement to others
@@ -178,7 +227,7 @@ types:
     code: SVAO
     family: SV
     name: The Free Spirit
-    palette: { primary: "#3AA0C8", secondary: "#F49AC1", background: "#EAF6FB", ink: "#10384A" }
+    palette: { primary: "#018CBC", secondary: "#F5A3B5", background: "#E7F6FF", ink: "#022838" }
     tagline: Up for anything, and brings everyone along.
     summary: >
       Steady senses, a big appetite for stimulation, emotional attunement and
@@ -189,7 +238,7 @@ types:
     code: SVBR
     family: SV
     name: The Captain
-    palette: { primary: "#2F6F9F", secondary: "#F2A541", background: "#EAF1F7", ink: "#0E2840" }
+    palette: { primary: "#08668A", secondary: "#DBB970", background: "#E7F6FF", ink: "#022838" }
     tagline: Steady at the helm, even in rough seas.
     summary: >
       Steady senses, enjoyment of action, emotional steadiness and a preference
@@ -200,7 +249,7 @@ types:
     code: SVBO
     family: SV
     name: The Explorer
-    palette: { primary: "#2E9E8F", secondary: "#F2C14E", background: "#E8F6F3", ink: "#0E3A33" }
+    palette: { primary: "#018CBC", secondary: "#DBB970", background: "#E7F6FF", ink: "#022838" }
     tagline: Thrives on new horizons and unpredictable days.
     summary: >
       Steady senses, a high appetite for stimulation, emotional independence
@@ -213,7 +262,7 @@ types:
     code: SQAR
     family: SQ
     name: The Gardener
-    palette: { primary: "#4E9A5E", secondary: "#F4B6C2", background: "#EEF7EF", ink: "#183A1F" }
+    palette: { primary: "#067132", secondary: "#F5A3B5", background: "#EBF8EC", ink: "#092C13" }
     tagline: Patient care and a well-tended routine.
     summary: >
       Steady senses, a preference for calm, attunement to others and a love of
@@ -224,7 +273,7 @@ types:
     code: SQAO
     family: SQ
     name: The Companion
-    palette: { primary: "#5FA36E", secondary: "#9AD1E8", background: "#EFF7F0", ink: "#1C3B22" }
+    palette: { primary: "#25984D", secondary: "#F5A3B5", background: "#EBF8EC", ink: "#092C13" }
     tagline: Easygoing, warm and happy to go with the flow.
     summary: >
       Steady senses, a calm pace, warm attunement and openness to change.
@@ -235,7 +284,7 @@ types:
     code: SQBR
     family: SQ
     name: The Anchor
-    palette: { primary: "#3A7F6B", secondary: "#E8C26A", background: "#ECF5F2", ink: "#12352C" }
+    palette: { primary: "#067132", secondary: "#DBB970", background: "#EBF8EC", ink: "#092C13" }
     tagline: Calm, consistent and hard to knock off course.
     summary: >
       Steady senses, a calm pace, emotional steadiness and a liking for
@@ -246,7 +295,7 @@ types:
     code: SQBO
     family: SQ
     name: The Navigator
-    palette: { primary: "#3A8F7B", secondary: "#C9E4A6", background: "#EDF7F2", ink: "#12352C" }
+    palette: { primary: "#25984D", secondary: "#DBB970", background: "#EBF8EC", ink: "#092C13" }
     tagline: Calm in any weather, open to any course.
     summary: >
       Steady senses, a preference for calm, emotional steadiness and openness
@@ -267,7 +316,7 @@ light_types:
     code: LGW
     name: The Golden Hour
     emblem: sunset
-    palette: { primary: "#E8913A", secondary: "#F7C66B", background: "#FFF5E6", ink: "#5A3210" }
+    palette: { primary: "#99714E", secondary: "#DCBEA4", background: "#FFF1E5", ink: "#321B05" }
     tagline: Loves bright, warm light, as long as it's soft.
     summary: >
       You feel best with plenty of warm light, but glare and flicker bother
@@ -281,7 +330,7 @@ light_types:
     code: LGC
     name: The Northern Light
     emblem: aurora
-    palette: { primary: "#3F8FB5", secondary: "#9FD9C8", background: "#EAF5F8", ink: "#12384A" }
+    palette: { primary: "#567FA1", secondary: "#AAC8E3", background: "#EAF5FF", ink: "#092438" }
     tagline: Bright, clear light, never harsh.
     summary: >
       You like a bright, crisp, daylight-white environment, but glare and
@@ -296,7 +345,7 @@ light_types:
     code: LHW
     name: The Sunbather
     emblem: sun
-    palette: { primary: "#F2A30F", secondary: "#F26B3A", background: "#FFF7E3", ink: "#5C3A00" }
+    palette: { primary: "#B0660B", secondary: "#FCB26F", background: "#FFF1E5", ink: "#321B05" }
     tagline: Soaks up warm, bright light like a sunny afternoon.
     summary: >
       Bright, warm light energises you and glare rarely bothers you. You're
@@ -310,7 +359,7 @@ light_types:
     code: LHC
     name: The Lighthouse
     emblem: lighthouse
-    palette: { primary: "#2F6FB0", secondary: "#F2C14E", background: "#EAF1FA", ink: "#0F2640" }
+    palette: { primary: "#0680C9", secondary: "#90CBFD", background: "#EAF5FF", ink: "#092438" }
     tagline: Bright, crisp light keeps you sharp.
     summary: >
       You like strong, daylight-white light and glare rarely gets to you.
@@ -324,7 +373,7 @@ light_types:
     code: DGW
     name: The Candlelight
     emblem: candle
-    palette: { primary: "#C8642E", secondary: "#F4C27A", background: "#FCF0E6", ink: "#4A1F0A" }
+    palette: { primary: "#D9AE8A", secondary: "#9D8067", background: "#342211", ink: "#FBE7D7" }
     tagline: A soft, warm glow, with no glare and no flicker.
     summary: >
       You feel best in low, warm, gentle light, and glare and flicker bother
@@ -338,7 +387,7 @@ light_types:
     code: DGC
     name: The Moonlight
     emblem: moon
-    palette: { primary: "#5B6FC8", secondary: "#B9C4F2", background: "#EEF0FB", ink: "#1E2552" }
+    palette: { primary: "#92BDE2", secondary: "#6D8AA3", background: "#152839", ink: "#DBEEFE" }
     tagline: Cool, quiet, low light, like a clear night.
     summary: >
       You prefer low, cool, gentle light and are sensitive to glare and
@@ -352,7 +401,7 @@ light_types:
     code: DHW
     name: The Campfire
     emblem: campfire
-    palette: { primary: "#D9482B", secondary: "#F2A541", background: "#FDEEE8", ink: "#4F150A" }
+    palette: { primary: "#FF9D36", secondary: "#B9742E", background: "#342211", ink: "#FBE7D7" }
     tagline: Cosy, warm and low, and happy in any light.
     summary: >
       You like low, warm, cosy lighting, but glare and flicker rarely bother
@@ -366,7 +415,7 @@ light_types:
     code: DHC
     name: The Starlight
     emblem: stars
-    palette: { primary: "#4A4FA8", secondary: "#8FD3E8", background: "#ECEDF8", ink: "#191C4A" }
+    palette: { primary: "#73BFFE", secondary: "#3E8CC9", background: "#152839", ink: "#DBEEFE" }
     tagline: Low light, cool tones, unfazed by glare.
     summary: >
       You prefer low light with a cool, clear tone, and glare and flicker

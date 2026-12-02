@@ -1,4 +1,4 @@
-import { activeItems, formatOf, itemDimensions, itemWeight } from './load';
+import { activeItems, formatOf, isOptionItem, itemDimensions, itemWeight } from './load';
 import type { Band, ChannelScore, CodeConfig, Content, Dimension, DimensionScore, GoNoGoMetrics, Item, ItemTrace, Session, TaskTrace } from './types';
 
 /** The code system an angle belongs to (its midpoint and balanced band apply). */
@@ -52,7 +52,7 @@ function traceItem(content: Content, item: Item, dimId: string, raw: number | un
   const format = formatOf(item);
   const has = typeof raw === 'number';
   let keyed: number | null = null;
-  if (has && format === 'choice') {
+  if (has && isOptionItem(item)) {
     const v = item.options?.[raw]?.scores?.[dimId];
     keyed = typeof v === 'number' ? v : null;
   } else if (has) keyed = keyValue(raw, item.keyed ?? 'forward', min, max);
@@ -62,7 +62,7 @@ function traceItem(content: Content, item: Item, dimId: string, raw: number | un
     channel: item.channel,
     raw: has ? raw : null,
     keyed,
-    keying: format === 'choice' ? 'option' : item.keyed ?? 'forward',
+    keying: isOptionItem(item) ? 'option' : item.keyed ?? 'forward',
     weight: itemWeight(content, item),
     evidence: item.evidence?.level ?? 'exploratory',
   };

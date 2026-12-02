@@ -12,7 +12,7 @@
 # =============================================================================
 
 meta:
-  version: 0.3.0
+  version: 0.4.0
   style: APA 7 (rendered from fields)
 
 references:
@@ -876,3 +876,45 @@ references:
     pages: 1232-1237
     doi: 10.1073/pnas.1418490112
     supports: Bright screens before bed delay sleep and the body clock (Evening light angle).
+
+  # ---------------------------------------------------------------- v0.4: picture items & colour
+  - key: newsham2005
+    type: article
+    authors: Newsham, G. R., Richardson, C., Blanchet, C., & Veitch, J. A.
+    year: 2005
+    title: Lighting quality research using rendered images of offices
+    container: Lighting Research & Technology
+    volume: 37
+    issue: 2
+    pages: 93-112
+    doi: 10.1191/1365782805li132oa
+    supports: Rendered images can be used to study lighting preferences; luminances in preferred images were similar to those chosen in real settings (picture items).
+
+  - key: newsham2010
+    type: article
+    authors: Newsham, G. R., Cetegen, D., Veitch, J. A., & Whitehead, L.
+    year: 2010
+    title: Comparing lighting quality evaluations of real scenes with those from high dynamic range and conventional images
+    container: ACM Transactions on Applied Perception
+    volume: 7
+    issue: 2
+    pages: 1-26
+    doi: 10.1145/1670671.1670677
+    supports: Screen images can stand in for real rooms in lighting evaluations, with limits on reproducing brightness range (why picture items are weighted as emerging).
+
+  - key: ottosson2020
+    type: web
+    authors: Ottosson, B.
+    year: 2020
+    title: "A perceptual color space for image processing (Oklab)"
+    url: https://bottosson.github.io/posts/oklab/
+    supports: Perceptual colour space used to set equal brightness steps, equal-strength tints and palette contrast/distinctness checks.
+
+  - key: cie2018
+    type: book
+    authors: CIE
+    year: 2018
+    title: "Colorimetry, 4th edition (CIE 015:2018)"
+    publisher: International Commission on Illumination
+    doi: 10.25039/TR.015.2018
+    supports: Standard colorimetry behind the picture colours (CIE 1931 chromaticity, Planckian locus, colour temperature).

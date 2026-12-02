@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 02: Test Set + Type Set specification |
-| **Source of truth** | [`content/test-set.yaml`](../content/test-set.yaml) (v0.3.0), [`content/type-set.yaml`](../content/type-set.yaml) (v0.3.0) |
+| **Source of truth** | [`content/test-set.yaml`](../content/test-set.yaml) (v0.4.0), [`content/type-set.yaml`](../content/type-set.yaml) (v0.4.0) |
 | **Generated views** | [Evidence matrix](generated/evidence-matrix.md) (every item with its evidence and sources) · [References](generated/references.md) |
 | **Rules** | [Guidelines](01-question-bank-design-guidelines.md) `G-*` and `T-*` |
 
@@ -41,7 +41,7 @@ Every angle is a continuum (0-100 toward its first pole). The code just records 
 |---|---|
 | `meta` | id, title, version, status, minimum age, changelog |
 | `presentation` | items per page, fixed shuffle seed, back navigation |
-| `sections` | `traits` (interleaved), `light` (interleaved), then `environment` (as listed) |
+| `sections` | `traits` (interleaved), `light` (interleaved), `pictures` (one per page), then `environment` (as listed) |
 | `response_scale` | 5-point labelled agreement scale, values 0-4 |
 | `dimensions` | the 7 core angles (§2.2) and 5 light angles (§4) |
 | `items` | the statements (§2.3) |
@@ -58,7 +58,7 @@ Every angle is a continuum (0-100 toward its first pole). The code just records 
 |---|---|---|
 | `id` | ✓ | `SNS-01` … for trait items, `ENV-01` … for surroundings items. Never reused. |
 | `section` | ✓ | `traits` or `environment` |
-| `format` | | `likert` (default), `bipolar` (needs `poles`), `choice` (needs `options[].scores`) |
+| `format` | | `likert` (default), `bipolar` (needs `poles`), `choice` (needs `options[].scores`), `image_choice` (options also need `image`: `scene`, `level`, `cct`, `variant`) |
 | `dimension` + `keyed` | scored likert/bipolar | `forward` = toward the angle's **first** pole. Omit `dimension` for descriptive-only items. |
 | `channel` | | sub-score within the angle (Senses channels) |
 | `text`, `facet`, `rationale`, `status` | ✓ | |
@@ -158,7 +158,21 @@ Light was a single Senses channel in v0.2, which was too coarse to separate peop
 - **Light colour** is personal: there is no universal pleasing colour temperature [@fotios2017], and warm vs cool light affects mood differently across people [@knez1995]. Two either/or items ask about home and work separately.
 - **Daylight & seasons** and **Evening light** rest on stronger evidence: seasonality in the general population [@kasper1989], and 50-fold differences in evening-light sensitivity [@phillips2019; @chang2015]. They're extra angles, not part of the light code, because they describe timing rather than the kind of light preferred.
 
-### 4.2 The 8 light types
+### 4.2 Picture items (v0.4)
+
+Five "Pick the picture" questions, one per page. The pictures are computed scenes in which only the light changes (guidelines §4.8-4.9):
+
+| ID | Question | Options | Feeds |
+|---|---|---|---|
+| PIC-01 | Which room would you most like to relax in this evening? | 3 × 3 grid: brightness (bright / medium / dim) × colour (warm 2700 K / neutral 4000 K / cool 6500 K) | Brightness + Light colour |
+| PIC-02 | Which desk would you choose for focused work or study? | the same grid, work context | Brightness + Light colour |
+| PIC-03 | Which light would you put over your table? | bare bulb · spotlight · fabric shade · ceiling uplight | Glare & flicker (glare) |
+| PIC-04 | Which spot by a window would you choose? | full sun · bright but shaded · sheer curtain · blinds half-closed | Brightness + Glare & flicker (glare) |
+| PIC-05 | Which screen would be most comfortable for an hour? | bright white · dimmed grey · dark mode · warm night mode | Glare & flicker (screens) + Light colour |
+
+One choice in a grid places a person on two axes at once. Asking about both relaxing and working captures people whose preference changes with the activity. All picture items are *emerging* evidence [@newsham2005; @newsham2010], weighted 0.5.
+
+### 4.3 The 8 light types
 
 | Code | Light type | Emblem | Ideal light, in one line |
 |---|---|---|---|
@@ -171,7 +185,22 @@ Light was a single Senses channel in v0.2, which was too coarse to separate peop
 | DHW | The Campfire | campfire | low, warm and cosy, unbothered by glare |
 | DHC | The Starlight | stars | low light with cool accents |
 
-Each light type has a practical `setup` (home, work, screens) with colour temperatures in kelvin. The report adds advice from the Evening light and Daylight & seasons angles and from any glare channels that score high.
+Each light type has a practical `setup` (home, work, screens) with colour temperatures in kelvin.
+
+### 4.4 Palettes that encode the code (v0.4)
+
+All 24 palettes are generated from `palette_rules` in `type-set.yaml` (Oklch), so the colours carry the letters:
+
+| Set | Letter | Visible as |
+|---|---|---|
+| Light types | Brightness L / D | light card / **dark card** |
+| | Glare & flicker G / H | soft, muted colours / vivid colours |
+| | Light colour W / C | amber hue / sky-blue hue |
+| Main types | Senses × Stimulation (family) | hue: violet FQ, coral FV, blue SV, green SQ |
+| | Change R / O | deeper / lighter primary |
+| | People & mood A / B | rose / sand accent (plus heart / shield badge) |
+
+`npm run palettes` regenerates them and writes [reports/palette-report.md](../reports/palette-report.md) with contrast and distinctness checks. The report adds advice from the Evening light and Daylight & seasons angles and from any glare channels that score high.
 
 ## 5. How to…
 

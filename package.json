@@ -1,7 +1,7 @@
 {
   "name": "neurodiversity-test",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "description": "MBTI-style sensitivity type test: 4 angles, 16 types, sensory map and ideal surroundings, driven by a versioned, evidence-cited question bank, type set and scoring mechanism.",
   "scripts": {
@@ -14,7 +14,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "verify-refs": "tsx scripts/verify-references.ts",
-    "docs": "tsx scripts/build-docs.ts"
+    "docs": "tsx scripts/build-docs.ts",
+    "palettes": "tsx scripts/palettes.ts"
   },
   "dependencies": {
     "js-yaml": "^5.5.0",

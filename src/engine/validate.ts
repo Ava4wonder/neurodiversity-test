@@ -1,4 +1,7 @@
-import { activeItems, formatOf, itemDimensions, itemWeight } from './load';
+import { activeItems, formatOf, isOptionItem, itemDimensions, itemWeight } from './load';
+import { checkPalette, lightPalette, mainPalette, minPairDistance } from './palette';
+import { deltaEOk, hexToOklch } from './color';
+import { lightSetting } from './scene';
 import type { Band, Content } from './types';
 
 export interface ValidationResult {
@@ -106,7 +109,7 @@ export function validateContent(
     if (!item.rationale) err('G-4.7', `${item.id}: missing rationale`);
     if (!item.facet) warn('G-3.3', `${item.id}: missing facet`);
 
-    if (f === 'choice') {
+    if (isOptionItem(item)) {
       if (!item.options || item.options.length < 2) err('G-4.3', `${item.id}: choice item needs >= 2 options`);
       const dims = itemDimensions(item);
       item.options?.forEach((o, idx) => {
@@ -123,6 +126,35 @@ export function validateContent(
       if (f === 'bipolar' && (!item.poles || item.poles.length !== 2)) err('G-4.3', `${item.id}: bipolar item needs 2 poles`);
       if (f === 'likert' && item.keyed === 'reverse' && RULES.negations.test(item.text))
         warn('G-4.4', `${item.id}: reverse-keyed item uses a negation; rephrase positively`);
+    }
+    if (f === 'image_choice') {
+      const SCENES = ['room', 'desk', 'lamp', 'window', 'screen'];
+      item.options?.forEach((o, idx) => {
+        if (!o.image || !SCENES.includes(o.image.scene)) err('G-4.8', `${item.id} option ${idx + 1}: image.scene must be one of ${SCENES.join(', ')}`);
+        if (o.image?.cct !== undefined && (o.image.cct < 1667 || o.image.cct > 25000)) err('G-4.8', `${item.id} option ${idx + 1}: cct outside 1667-25000 K`);
+        if (o.image?.level !== undefined && ![0, 1, 2].includes(o.image.level)) err('G-4.8', `${item.id} option ${idx + 1}: level must be 0, 1 or 2`);
+        if (!o.label) err('G-4.8', `${item.id} option ${idx + 1}: every picture needs a text label (screen readers, colour-vision differences)`);
+      });
+      // G-4.9: in a brightness x colour-temperature grid, options must differ ONLY along those axes
+      const grid = (item.options ?? []).filter((o) => o.image?.cct !== undefined && o.image?.level !== undefined);
+      if (grid.length > 1) {
+        const walls = grid.map((o) => ({ cct: o.image!.cct!, level: o.image!.level!, hex: lightSetting(o.image!.cct!, o.image!.level!).wall }));
+        for (const lvl of [...new Set(walls.map((w) => w.level))]) {
+          const Ls = walls.filter((w) => w.level === lvl).map((w) => hexToOklch(w.hex).L);
+          if (Math.max(...Ls) - Math.min(...Ls) > 0.01) err('G-4.9', `${item.id}: brightness level ${lvl} is not equally light across colour temperatures`);
+        }
+        for (const k of [...new Set(walls.map((w) => w.cct))]) {
+          const cs = walls.filter((w) => w.cct === k).map((w) => hexToOklch(w.hex));
+          if (cs.every((c) => c.C > 0.02)) {
+            const hs = cs.map((c) => c.h);
+            if (Math.max(...hs) - Math.min(...hs) > 6) err('G-4.9', `${item.id}: ${k} K changes hue across brightness levels`);
+          }
+        }
+        for (let a = 0; a < walls.length; a++)
+          for (let b = a + 1; b < walls.length; b++)
+            if (deltaEOk(walls[a].hex, walls[b].hex) < 0.04)
+              err('G-4.9', `${item.id}: options ${a + 1} and ${b + 1} are too similar to tell apart (Oklab distance < 0.04)`);
+      }
     }
     if (item.channel) {
       const ok = itemDimensions(item).some((d) => testSet.dimensions.find((x) => x.id === d)?.channels?.some((c) => c.id === item.channel));
@@ -146,7 +178,7 @@ export function validateContent(
     const scoredItems = active.filter((i) => itemDimensions(i).includes(d.id) && itemWeight(content, i) > 0);
     if (scoredItems.length < RULES.minScoredItemsPerDimension)
       err('G-4.1', `Dimension ${d.id} has ${scoredItems.length} scored items (min ${RULES.minScoredItemsPerDimension})`);
-    const keyedItems = scoredItems.filter((i) => formatOf(i) !== 'choice');
+    const keyedItems = scoredItems.filter((i) => !isOptionItem(i));
     const second = keyedItems.filter((i) => i.keyed === 'reverse').length / (keyedItems.length || 1);
     const [lo, hi] = RULES.poleBalance[d.role] ?? RULES.poleBalance.angle;
     if (second < lo || second > hi)
@@ -229,6 +261,26 @@ export function validateContent(
     if (!t.setup?.home || !t.setup?.work || !t.setup?.screens) err('T-8', `Light type ${t.id} needs setup.home, setup.work and setup.screens`);
     if (!t.refs?.length) err('G-7.5', `Light type ${t.id} must cite at least one reference`);
     cite(`Light type ${t.id}`, t.refs);
+  }
+
+  // ------------------------------------------------------------ palettes (T-6)
+  const rules = typeSet.palette_rules;
+  if (!rules) err('T-6', 'type-set.yaml needs palette_rules');
+  else {
+    const same = (a: Record<string, string>, b: Record<string, string>) => Object.keys(b).every((k) => a?.[k]?.toUpperCase() === b[k].toUpperCase());
+    const mains = typeSet.types.map((t) => ({ id: t.id, family: t.family, p: mainPalette(rules, t.family, t.code), yaml: t.palette }));
+    const lights = (typeSet.light_types ?? []).map((t) => ({ id: t.id, family: 'light', p: lightPalette(rules, t.code), yaml: t.palette }));
+    for (const t of [...mains, ...lights]) {
+      if (!same(t.yaml as unknown as Record<string, string>, t.p as unknown as Record<string, string>))
+        err('T-6', `${t.id}: palette differs from palette_rules; run npm run palettes`);
+      for (const prob of checkPalette(rules, t.id, t.p).problems) err('T-6', `${t.id}: ${prob}`);
+    }
+    for (const group of [...new Set(mains.map((m) => m.family)), 'light']) {
+      const set = group === 'light' ? lights : mains.filter((m) => m.family === group);
+      const closest = minPairDistance(set);
+      if (closest.d < rules.checks.min_delta_e)
+        err('T-6', `Palettes ${closest.a} and ${closest.b} are too similar (Oklab distance ${closest.d.toFixed(3)} < ${rules.checks.min_delta_e})`);
+    }
   }
 
   // ------------------------------------------------------------ scoring

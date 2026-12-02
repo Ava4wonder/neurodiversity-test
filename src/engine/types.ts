@@ -2,7 +2,7 @@
 
 export type Keying = 'forward' | 'reverse';
 export type ItemStatus = 'draft' | 'pilot' | 'validated' | 'retired';
-export type ItemFormat = 'likert' | 'bipolar' | 'choice';
+export type ItemFormat = 'likert' | 'bipolar' | 'choice' | 'image_choice';
 export type EvidenceLevel = 'established' | 'emerging' | 'exploratory';
 
 export interface ChangelogEntry {
@@ -55,10 +55,23 @@ export interface Dimension {
   channels?: Channel[];
 }
 
+/** Parameters of a rendered picture option (see src/app/components/LightScene.tsx). */
+export interface SceneSpec {
+  scene: 'room' | 'desk' | 'lamp' | 'window' | 'screen';
+  /** colour temperature of the light in kelvin */
+  cct?: number;
+  /** brightness step: 0 = dim, 1 = medium, 2 = bright (equal perceived steps) */
+  level?: number;
+  /** variant within the scene (e.g. lamp type, window treatment, screen mode) */
+  variant?: string;
+}
+
 export interface ChoiceOption {
   label: string;
   /** keyed value (on the response scale, toward the first pole) per dimension */
   scores: Record<string, number>;
+  /** image_choice only: the picture to render */
+  image?: SceneSpec;
 }
 
 export interface Item {
@@ -89,6 +102,8 @@ export interface Section {
   intro: string;
   order: 'interleaved' | 'as_listed';
   attention_checks: boolean;
+  /** overrides presentation.items_per_page for this section (e.g. 1 for picture items) */
+  items_per_page?: number;
 }
 
 export interface AttentionCheck {
@@ -209,6 +224,7 @@ export interface TypeSet {
   families: Family[];
   types: TypeDef[];
   light_types: LightTypeDef[];
+  palette_rules: import('./palette').PaletteRules;
 }
 
 // ---------------------------------------------------------------- scoring

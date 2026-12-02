@@ -22,9 +22,12 @@ export function activeItems(content: Content) {
 
 export const formatOf = (item: Item) => item.format ?? 'likert';
 
+/** Items answered by picking an option (text or picture); each option carries keyed scores. */
+export const isOptionItem = (item: Item) => formatOf(item) === 'choice' || formatOf(item) === 'image_choice';
+
 /** Dimensions an item contributes to (choice items may feed several). */
 export function itemDimensions(item: Item): string[] {
-  if (formatOf(item) === 'choice') {
+  if (isOptionItem(item)) {
     const dims = new Set<string>();
     item.options?.forEach((o) => Object.keys(o.scores ?? {}).forEach((d) => dims.add(d)));
     return [...dims];

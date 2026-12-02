@@ -68,12 +68,13 @@ export function buildQuestionOrder(content: Content): Question[] {
   return out;
 }
 
-/** Pages never cross a section boundary. */
-export function paginateBySection(questions: Question[], size: number): Question[][] {
+/** Pages never cross a section boundary. `sizes` can override the page size per section. */
+export function paginateBySection(questions: Question[], size: number, sizes: Record<string, number> = {}): Question[][] {
   const pages: Question[][] = [];
   let current: Question[] = [];
   for (const q of questions) {
-    if (current.length && (current.length >= size || current[0].section !== q.section)) {
+    const limit = sizes[q.section] ?? size;
+    if (current.length && (current.length >= limit || current[0].section !== q.section)) {
       pages.push(current);
       current = [];
     }

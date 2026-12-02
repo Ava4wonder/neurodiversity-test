@@ -17,7 +17,7 @@
  * people; that needs pilot data (docs/01 section 9).
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { activeItems, formatOf, itemDimensions } from '../src/engine/load';
+import { activeItems, isOptionItem, itemDimensions } from '../src/engine/load';
 import { runScoring } from '../src/engine/index';
 import { gaussian, mulberry32 } from '../src/engine/rng';
 import type { Content, Responses } from '../src/engine/types';
@@ -46,7 +46,7 @@ function answerAll(c: Content, latent: Record<string, number>, rnd: () => number
   const r: Responses = {};
   for (const item of activeItems(c)) {
     const ds = itemDimensions(item);
-    if (formatOf(item) === 'choice') {
+    if (isOptionItem(item)) {
       let best = 0;
       let bestD = Infinity;
       item.options!.forEach((o, idx) => {
@@ -131,7 +131,7 @@ for (const kind of ['attentive', 'random', 'straight', 'speeder']) {
     const timings: Record<string, number> = {};
     const items = activeItems(content);
     const randomAnswer = (i: (typeof items)[number]) =>
-      formatOf(i) === 'choice' ? Math.floor(rand() * i.options!.length) : values[Math.floor(rand() * values.length)];
+      isOptionItem(i) ? Math.floor(rand() * i.options!.length) : values[Math.floor(rand() * values.length)];
     if (kind === 'attentive') {
       const latent: Record<string, number> = {};
       dims.forEach((d) => (latent[d.id] = clamp(50 + gaussian(rand) * 18, 0, 100)));
@@ -140,7 +140,7 @@ for (const kind of ['attentive', 'random', 'straight', 'speeder']) {
     } else if (kind === 'straight') {
       const v = values[Math.floor(rand() * values.length)];
       items.forEach((i) => {
-        responses[i.id] = formatOf(i) === 'choice' ? 0 : v;
+        responses[i.id] = isOptionItem(i) ? 0 : v;
         timings[i.id] = 1200 + rand() * 800;
       });
       content.testSet.attention_checks.forEach((c) => (responses[c.id] = v));

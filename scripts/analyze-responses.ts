@@ -16,7 +16,7 @@
  */
 import { readdirSync, readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { activeItems, formatOf, itemDimensions, itemWeight } from '../src/engine/load';
+import { activeItems, isOptionItem, itemDimensions, itemWeight } from '../src/engine/load';
 import { keyValue } from '../src/engine/score';
 import { runScoring } from '../src/engine/index';
 import type { Session } from '../src/engine/types';
@@ -85,7 +85,7 @@ function keyedFor(itemId: string, dim: string, responses: Record<string, number>
   const item = content.testSet.items.find((i) => i.id === itemId)!;
   const raw = responses[itemId];
   if (typeof raw !== 'number') return null;
-  if (formatOf(item) === 'choice') return item.options?.[raw]?.scores?.[dim] ?? null;
+  if (isOptionItem(item)) return item.options?.[raw]?.scores?.[dim] ?? null;
   return keyValue(raw, item.keyed ?? 'forward', sMin, sMax);
 }
 

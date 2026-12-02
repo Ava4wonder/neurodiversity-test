@@ -22,13 +22,22 @@ meta:
   id: sensitivity-type-profile
   title: Sensitivity Type Profile
   subtitle: For minds that feel a little different
-  version: 0.3.0
+  version: 0.4.0
   status: draft            # draft -> pilot -> validated
   language: en
   min_age: 16
-  estimated_minutes: 14
-  guidelines_version: 0.3.0
+  estimated_minutes: 15
+  guidelines_version: 0.4.0
   changelog:
+    - version: 0.4.0
+      date: 2026-12-02
+      summary: >
+        Added a "Pick the picture" section with 5 picture-choice items
+        (image_choice): two 3x3 grids crossing brightness with colour
+        temperature (relaxing room, work desk), light-source type (glare),
+        window treatment (daylight vs glare) and screen mode. Picture colours
+        are computed from black-body colour temperatures and equal Oklab
+        lightness steps, so options differ only in the light.
     - version: 0.3.0
       date: 2026-11-30
       summary: >
@@ -77,6 +86,15 @@ sections:
       light affect you. This builds your light profile.
     order: interleaved
     attention_checks: false
+  - id: pictures
+    title: Pick the picture
+    intro: >
+      Choose the picture that feels best to you. The pictures in each question
+      differ only in the light, such as brightness, warm or cool colour, or
+      how harsh or soft it is. There are no right answers.
+    order: as_listed
+    attention_checks: false
+    items_per_page: 1
   - id: environment
     title: Your ideal surroundings
     intro: >
@@ -1567,6 +1585,172 @@ items:
       refs: [phillips2019]
       basis: "Reverse pole of evening-light sensitivity"
     rationale: Night-light easy counterpart.
+    status: draft
+
+  # ===========================================================================
+  #  PICTURE SECTION ("Pick the picture"), v0.4
+  #  Rendered scenes; colours computed by src/engine/scene.ts so options
+  #  differ ONLY in the light: brightness = equal lightness steps (same for
+  #  every colour temperature), colour temperature = tint of equal strength.
+  #  No flashing, no animation, no high-contrast stripe patterns (WCAG 2.3).
+  # ===========================================================================
+  - id: PIC-01
+    section: pictures
+    format: image_choice
+    topic: light
+    text: Which room would you most like to relax in this evening?
+    options:
+      - label: "Bright · Warm (2700 K)"
+        image: { scene: room, level: 2, cct: 2700 }
+        scores: { LUX: 4, TON: 4 }
+      - label: "Bright · Neutral (4000 K)"
+        image: { scene: room, level: 2, cct: 4000 }
+        scores: { LUX: 4, TON: 2 }
+      - label: "Bright · Cool (6500 K)"
+        image: { scene: room, level: 2, cct: 6500 }
+        scores: { LUX: 4, TON: 0 }
+      - label: "Medium · Warm (2700 K)"
+        image: { scene: room, level: 1, cct: 2700 }
+        scores: { LUX: 2, TON: 4 }
+      - label: "Medium · Neutral (4000 K)"
+        image: { scene: room, level: 1, cct: 4000 }
+        scores: { LUX: 2, TON: 2 }
+      - label: "Medium · Cool (6500 K)"
+        image: { scene: room, level: 1, cct: 6500 }
+        scores: { LUX: 2, TON: 0 }
+      - label: "Dim · Warm (2700 K)"
+        image: { scene: room, level: 0, cct: 2700 }
+        scores: { LUX: 0, TON: 4 }
+      - label: "Dim · Neutral (4000 K)"
+        image: { scene: room, level: 0, cct: 4000 }
+        scores: { LUX: 0, TON: 2 }
+      - label: "Dim · Cool (6500 K)"
+        image: { scene: room, level: 0, cct: 6500 }
+        scores: { LUX: 0, TON: 0 }
+    facet: preferred light for relaxing (brightness x colour)
+    evidence:
+      level: emerging
+      refs: [newsham2005, begemann1997, fotios2017]
+      basis: "Rendered scenes can capture lighting preferences; preferred light level and colour temperature differ between people"
+    rationale: 3x3 picture grid crossing brightness (rows) with colour temperature (columns), so one choice locates the person on both axes.
+    status: draft
+  - id: PIC-02
+    section: pictures
+    format: image_choice
+    topic: light
+    text: Which desk would you choose for an afternoon of focused work or study?
+    options:
+      - label: "Bright · Warm (2700 K)"
+        image: { scene: desk, level: 2, cct: 2700 }
+        scores: { LUX: 4, TON: 4 }
+      - label: "Bright · Neutral (4000 K)"
+        image: { scene: desk, level: 2, cct: 4000 }
+        scores: { LUX: 4, TON: 2 }
+      - label: "Bright · Cool (6500 K)"
+        image: { scene: desk, level: 2, cct: 6500 }
+        scores: { LUX: 4, TON: 0 }
+      - label: "Medium · Warm (2700 K)"
+        image: { scene: desk, level: 1, cct: 2700 }
+        scores: { LUX: 2, TON: 4 }
+      - label: "Medium · Neutral (4000 K)"
+        image: { scene: desk, level: 1, cct: 4000 }
+        scores: { LUX: 2, TON: 2 }
+      - label: "Medium · Cool (6500 K)"
+        image: { scene: desk, level: 1, cct: 6500 }
+        scores: { LUX: 2, TON: 0 }
+      - label: "Dim · Warm (2700 K)"
+        image: { scene: desk, level: 0, cct: 2700 }
+        scores: { LUX: 0, TON: 4 }
+      - label: "Dim · Neutral (4000 K)"
+        image: { scene: desk, level: 0, cct: 4000 }
+        scores: { LUX: 0, TON: 2 }
+      - label: "Dim · Cool (6500 K)"
+        image: { scene: desk, level: 0, cct: 6500 }
+        scores: { LUX: 0, TON: 0 }
+    facet: preferred light for working (brightness x colour)
+    evidence:
+      level: emerging
+      refs: [newsham2005, begemann1997, souman2018]
+      basis: "Preferred task lighting differs between people; brighter and cooler light can feel more alerting for some"
+    rationale: Same grid as PIC-01 in a work context, because preferences can differ between relaxing and working.
+    status: draft
+  - id: PIC-03
+    section: pictures
+    format: image_choice
+    topic: light
+    channel: glare
+    text: Which light would you put over your table?
+    options:
+      - label: A bare bulb
+        image: { scene: lamp, variant: bare }
+        scores: { GLR: 0 }
+      - label: A ceiling spotlight
+        image: { scene: lamp, variant: spot }
+        scores: { GLR: 1 }
+      - label: A lamp with a fabric shade
+        image: { scene: lamp, variant: shade }
+        scores: { GLR: 3 }
+      - label: An uplight that bounces light off the ceiling
+        image: { scene: lamp, variant: indirect }
+        scores: { GLR: 4 }
+    facet: glare from light sources
+    evidence:
+      level: emerging
+      refs: [newsham2005, pierson2018]
+      basis: "Exposed, small bright sources cause more discomfort glare than shaded or indirect light, and sensitivity varies between people"
+    rationale: Same light colour and room; only the kind of source (exposed vs diffused) changes.
+    status: draft
+  - id: PIC-04
+    section: pictures
+    format: image_choice
+    topic: light
+    channel: glare
+    text: Which spot by a window would you choose to work in for an afternoon?
+    options:
+      - label: In full sun
+        image: { scene: window, variant: sun }
+        scores: { LUX: 4, GLR: 0 }
+      - label: Bright but shaded, no direct sun
+        image: { scene: window, variant: shaded }
+        scores: { LUX: 3, GLR: 2 }
+      - label: Behind a sheer curtain
+        image: { scene: window, variant: sheer }
+        scores: { LUX: 3, GLR: 4 }
+      - label: With the blinds half-closed
+        image: { scene: window, variant: blinds }
+        scores: { LUX: 1, GLR: 3 }
+    facet: daylight glare and brightness
+    evidence:
+      level: emerging
+      refs: [newsham2005, pierson2018, haans2014]
+      basis: "Direct sun is a main source of daylight discomfort glare, which varies strongly between people; people generally like daylight"
+    rationale: Separates wanting daylight (Brightness) from avoiding its glare (Glare & flicker).
+    status: draft
+  - id: PIC-05
+    section: pictures
+    format: image_choice
+    topic: screens
+    channel: screens
+    text: Which screen would be most comfortable to read for an hour?
+    options:
+      - label: Bright, white background
+        image: { scene: screen, variant: bright }
+        scores: { GLR: 0, TON: 1 }
+      - label: Dimmed, grey background
+        image: { scene: screen, variant: dimmed }
+        scores: { GLR: 2, TON: 2 }
+      - label: Dark mode
+        image: { scene: screen, variant: dark }
+        scores: { GLR: 4, TON: 2 }
+      - label: Warm night mode
+        image: { scene: screen, variant: night }
+        scores: { GLR: 3, TON: 4 }
+    facet: screen comfort
+    evidence:
+      level: emerging
+      refs: [newsham2005, conlon1999, siraji2023]
+      basis: "Visual discomfort applies to bright screens; dimming, dark mode and blue-light filters are measured light habits"
+    rationale: Same room and screen; only the screen mode changes.
     status: draft
 
   # ===========================================================================

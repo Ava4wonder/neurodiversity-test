@@ -16,7 +16,7 @@ function answerLabel(itemId: string, responses: Responses): string | null {
   const item = itemById.get(itemId);
   const raw = responses[itemId];
   if (!item || typeof raw !== 'number') return null;
-  if (item.format === 'choice') return item.options?.[raw]?.label ?? null;
+  if (item.format === 'choice' || item.format === 'image_choice') return item.options?.[raw]?.label ?? null;
   if (item.format === 'bipolar' && item.poles) {
     const [l, r] = item.poles;
     return ['Strongly: ' + l, 'Leaning: ' + l, 'In between', 'Leaning: ' + r, 'Strongly: ' + r][raw];

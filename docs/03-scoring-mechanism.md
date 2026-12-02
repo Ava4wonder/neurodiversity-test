@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 03: Scoring Mechanism |
-| **Source of truth** | [`content/scoring.yaml`](../content/scoring.yaml) (v0.3.0). Every number below is a parameter in that file. |
+| **Source of truth** | [`content/scoring.yaml`](../content/scoring.yaml) (v0.4.0). Every number below is a parameter in that file. |
 | **Implementation** | [`src/engine/`](../src/engine): `score.ts` (angle scores, channels), `axes.ts` (type code), `validity.ts`; tests in `engine.test.ts` |
 | **Checks** | `npm test`, `npm run simulate` → [reports/simulation-report.md](../reports/simulation-report.md) |
 
@@ -32,7 +32,9 @@ Each item points toward one pole of its angle. Scores always run **toward the fi
 |---|---|
 | likert / bipolar, `keyed: forward` (toward first pole) | `k = x` |
 | likert / bipolar, `keyed: reverse` (toward second pole) | `k = 4 − x` |
-| choice | `k = options[x].scores[d]` |
+| choice, image_choice | `k = options[x].scores[d]` |
+
+**Picture grids.** In PIC-01/02 each picture carries a score on two angles: brightness row → Brightness (bright 4, medium 2, dim 0) and colour column → Light colour (warm 4, neutral 2, cool 0). One choice therefore places a person on both axes. The other picture items work the same way with their own option scores (see `test-set.yaml`). Because the picture colours are computed so that options differ only along the scored axes (guidelines §4.9), the scores match what people actually see.
 
 ## 2. Item weights from evidence
 
@@ -113,18 +115,18 @@ Each rule gives *ok*, *caution* or *invalid*, and the report shows the worst [@m
 | Straight-lining | longest identical run; SD of likert answers | run ≥ 12 | SD < 0.35 |
 | Speed | median seconds per item | < 1.5 s | < 0.8 s |
 
-## 9. Simulation results (v0.3.0, n = 400 per type)
+## 9. Simulation results (v0.4.0, n = 300 per type)
 
 `npm run simulate` ([full report](../reports/simulation-report.md)):
 
 | Check | 4-letter code | 3-letter light code |
 |---|---|---|
-| Full code recovered (respondents leaning 10-40 points toward each letter) | **96 %** (per letter 99-100 %) | **96 %** (per letter 98-99 %) |
-| Retest: same full code, population sample (axes ~ Normal(50, 18)) | **45 %** | **56 %** |
-| Retest: same full code, people with **no balanced angle** | **74 %** (15 % of people) | **78 %** (23 % of people) |
-| Retest: same single letter per axis | 80-85 % | 80-85 % |
+| Full code recovered (respondents leaning 10-40 points toward each letter) | **95 %** (per letter 98-99 %) | **97 %** (per letter 99 %) |
+| Retest: same full code, population sample (axes ~ Normal(50, 18)) | **47 %** | **60 %** |
+| Retest: same full code, people with **no balanced angle** | **74 %** (15 % of people) | **92 %** (14 % of people) |
+| Retest: same single letter per axis | 80-86 % | 80-87 % |
 
-Validity rules: attentive respondents 1 % flagged; random 98 %; straight-lining and speeding 100 %.
+Validity rules: attentive respondents 0 % flagged; random 98 %; straight-lining and speeding 100 %. Adding the picture items (v0.4) raised light-code retest stability from 56 % to 60 % overall, because Brightness, Light colour and Glare & flicker each gained items.
 
 **What this means.** Both codes recover types accurately when people really lean one way. The shorter light code is more stable on retest, because with fewer letters there are fewer chances for one to flip. In a population where many people sit near the middle, the full 4-letter code is **only moderately stable**. That is a property of any dichotomised trait model, MBTI included, not a bug. The report handles it in three ways: (1) it shows the continuous % for every angle, (2) it marks balanced letters and names the neighbour type, and (3) it presents the code as a summary, not an identity. Improving retest stability is a roadmap goal: more items per axis to cut measurement error, and empirical cut-offs from pilot data.
 

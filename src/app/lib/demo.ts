@@ -1,4 +1,4 @@
-import { activeItems, buildQuestionOrder, formatOf, itemDimensions } from '../../engine';
+import { activeItems, buildQuestionOrder, isOptionItem, itemDimensions } from '../../engine';
 import { gaussian, mulberry32 } from '../../engine/rng';
 import { axes, content, lightAxes, lightTypeById, typeById } from '../content';
 import { emptySession, type SessionState } from '../state';
@@ -29,7 +29,7 @@ export function demoSession(typeId: string, seed = 7, lightTypeId?: string): Ses
   const timings: Record<string, number> = {};
   for (const item of activeItems(content)) {
     timings[item.id] = Math.round(2500 + rand() * 3500);
-    if (formatOf(item) === 'choice') {
+    if (isOptionItem(item)) {
       let best = 0;
       let bestD = Infinity;
       item.options!.forEach((o, idx) => {

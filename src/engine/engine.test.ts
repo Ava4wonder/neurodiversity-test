@@ -6,9 +6,10 @@ import {
   buildTrials,
   classifyAxes,
   classifyLight,
+  color,
   clarityOf,
   computeGoNoGoMetrics,
-  formatOf,
+  isOptionItem,
   keyValue,
   mapTo100,
   parseContent,
@@ -20,6 +21,7 @@ import {
   type Responses,
 } from './index';
 import { checkValidity } from './validity';
+import { lightSetting } from './scene';
 
 const read = (f: string) => readFileSync(`content/${f}`, 'utf8');
 const content: Content = parseContent({
@@ -33,7 +35,7 @@ const content: Content = parseContent({
 function answersFor(keyedByDim: Record<string, number>, fallback = 2): Responses {
   const r: Responses = {};
   for (const item of activeItems(content)) {
-    if (formatOf(item) === 'choice') {
+    if (isOptionItem(item)) {
       r[item.id] = 1; // "quiet, soft background sounds"
       continue;
     }
@@ -237,10 +239,71 @@ describe('light profile', () => {
   });
 });
 
+describe('picture items', () => {
+  const pic = (id: string) => content.testSet.items.find((i) => i.id === id)!;
+
+  it('scores a picture choice on both axes of the brightness x colour grid', () => {
+    const r = answersFor({});
+    const idx = pic('PIC-01').options!.findIndex((o) => o.image?.level === 2 && o.image?.cct === 2700);
+    r['PIC-01'] = idx; // bright, warm room
+    const dims = scoreDimensions(content, { responses: r });
+    expect(dims.find((d) => d.dimensionId === 'LUX')!.items.find((i) => i.itemId === 'PIC-01')!.keyed).toBe(4);
+    expect(dims.find((d) => d.dimensionId === 'TON')!.items.find((i) => i.itemId === 'PIC-01')!.keyed).toBe(4);
+  });
+
+  it('renders grid options that differ only in the measured light properties', () => {
+    for (const id of ['PIC-01', 'PIC-02']) {
+      const walls = pic(id).options!.map((o) => ({ ...o.image!, c: color.hexToOklch(lightSetting(o.image!.cct!, o.image!.level!).wall) }));
+      for (const level of [0, 1, 2]) {
+        const Ls = walls.filter((w) => w.level === level).map((w) => w.c.L);
+        expect(Math.max(...Ls) - Math.min(...Ls)).toBeLessThan(0.01); // same brightness across colour temperatures
+      }
+      const warm = walls.filter((w) => w.cct === 2700).map((w) => w.c.h);
+      const cool = walls.filter((w) => w.cct === 6500).map((w) => w.c.h);
+      expect(Math.max(...warm) - Math.min(...warm)).toBeLessThan(6); // same hue at every brightness
+      expect(Math.max(...cool) - Math.min(...cool)).toBeLessThan(6);
+      expect(warm[0]).toBeLessThan(110); // warm = yellow-orange hues
+      expect(cool[0]).toBeGreaterThan(200); // cool = blue hues
+    }
+  });
+
+  it('keeps warm and cool equally far from neutral', () => {
+    const d = (k: number) => color.deltaEOk(lightSetting(k, 1).wall, lightSetting(4000, 1).wall);
+    expect(Math.abs(d(2700) - d(6500))).toBeLessThan(0.01);
+  });
+
+  it('matches the CIE Planckian locus at reference colour temperatures', () => {
+    const [x4, y4] = color.planckianXy(4000);
+    expect(x4).toBeCloseTo(0.3805, 3);
+    expect(y4).toBeCloseTo(0.3768, 3);
+    const [x65, y65] = color.planckianXy(6500);
+    expect(x65).toBeCloseTo(0.3135, 3);
+    expect(y65).toBeCloseTo(0.3237, 3);
+  });
+});
+
+describe('palettes', () => {
+  it('encode the light letters: Dusky cards are dark, Warm is amber, Cool is blue', () => {
+    const pal = (code: string) => content.typeSet.light_types.find((t) => t.code === code)!.palette;
+    expect(color.hexToOklch(pal('DGW').background).L).toBeLessThan(0.4);
+    expect(color.hexToOklch(pal('LGW').background).L).toBeGreaterThan(0.9);
+    expect(color.hexToOklch(pal('LHW').primary).h).toBeLessThan(110);
+    expect(color.hexToOklch(pal('LHC').primary).h).toBeGreaterThan(200);
+    // Hardy palettes are more saturated than Glare-sensitive ones
+    expect(color.hexToOklch(pal('LHW').primary).C).toBeGreaterThan(color.hexToOklch(pal('LGW').primary).C);
+  });
+  it('all pass WCAG contrast for text and graphics', () => {
+    for (const t of [...content.typeSet.types, ...content.typeSet.light_types]) {
+      expect(color.contrastRatio(t.palette.ink, t.palette.background)).toBeGreaterThanOrEqual(4.5);
+      expect(color.contrastRatio(t.palette.primary, t.palette.background)).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
 describe('validity', () => {
   it('flags straight-lining as invalid', () => {
     const r: Responses = {};
-    activeItems(content).forEach((i) => (r[i.id] = formatOf(i) === 'choice' ? 0 : 2));
+    activeItems(content).forEach((i) => (r[i.id] = isOptionItem(i) ? 0 : 2));
     content.testSet.attention_checks.forEach((c) => (r[c.id] = 2));
     expect(checkValidity(content, { responses: r }).status).toBe('invalid');
   });

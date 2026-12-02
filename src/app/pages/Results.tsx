@@ -224,7 +224,7 @@ export function Results({ session, update, onRetake, onStart }: Props) {
         })}
       </div>
 
-      <LightProfile report={report} />
+      <LightProfile report={report} responses={session.responses} />
 
       <div className="grid-2" style={{ marginTop: 20 }}>
         <div className="card">

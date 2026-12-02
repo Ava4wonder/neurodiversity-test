@@ -3,14 +3,16 @@
 | | |
 |---|---|
 | **Document** | 01: Question Bank Design Guidelines |
-| **Version** | 0.3.0 (draft) |
-| **Applies to** | `content/test-set.yaml` v0.3.x, `content/type-set.yaml` v0.3.x, `content/references.yaml` |
+| **Version** | 0.4.0 (draft) |
+| **Applies to** | `content/test-set.yaml` v0.4.x, `content/type-set.yaml` v0.4.x, `content/references.yaml` |
 | **Enforced by** | `npm run validate` (`src/engine/validate.ts`); rule IDs `G-x.y` / `T-x` below match the validator's messages |
 
 These guidelines say how angles, items, types and evidence must be written, cited, versioned and validated. Automated checks enforce every rule marked **[auto]**. Human review covers the rest (checklist in §11).
 
 Citations use `[@key]`, keys from [`content/references.yaml`](../content/references.yaml). Full list: [generated/references.md](generated/references.md).
 
+> **v0.4:** adds **picture items** (§4.8-4.9) and **rule-generated palettes** (§8, T-6).
+>
 > **v0.3:** adds a **light profile** module (§3.1): 3 light axes giving a 3-letter light code and 8 light types, plus 2 extra light angles.
 >
 > **Change from v0.1.** The test is no longer a neurodivergent-condition screener. It is a **sensitivity profile** for the general population: people who feel "a bit different" but don't meet, and aren't seeking, a diagnosis. Results are given from several angles, MBTI-style.
@@ -110,6 +112,23 @@ Glare & flicker has four **channels**: glare, flicker, stripes & patterns, and s
 ### 4.7 Rationale
 - **G-4.7** [auto] Every item has a `rationale`.
 
+### 4.8 Picture items (`image_choice`)
+- **G-4.8** [auto] Every picture option has a known `scene` (room, desk, lamp, window, screen), a valid colour temperature (1667-25000 K) and brightness level (0-2), and a **text label**. Labels make the item usable with screen readers and for people with colour-vision differences.
+- Pictures are rendered scenes, not photos. Rendered images are an accepted way to study lighting preference [@newsham2005], but screens compress the brightness range of real rooms [@newsham2010], so picture items are weighted as *emerging*.
+- **Safety:** no animation, no flashing (WCAG 2.3.1 [@wcag22]) and no high-contrast stripe patterns, which can cause discomfort or reactions even when static. Anything stripe-like (blinds) is drawn at low contrast.
+- Only one thing changes per question: the light. The room, furniture and framing are identical across options.
+
+### 4.9 Colour accuracy of picture options
+- **G-4.9** [auto] In a brightness × colour-temperature grid, options must differ **only** along those two axes:
+  - same brightness level → the same perceived lightness (Oklab L within 0.01) whatever the colour temperature;
+  - same colour temperature → the same hue (within 6°) at every brightness level;
+  - any two options at least 0.04 apart in Oklab, so they are visibly different.
+- How the colours are made ([`src/engine/scene.ts`](../src/engine/scene.ts)):
+  - The tint *direction* comes from the black-body chromaticity of each colour temperature [@cie2018], relative to a neutral 4000 K reference (the mired midpoint of 2700-6500 K).
+  - The tint *strength* is the same for warm and cool, so "warm" and "cool" are equally far from neutral.
+  - Brightness steps are equal steps of perceived lightness in Oklab [@ottosson2020].
+  - Out-of-range colours are pulled toward grey rather than clipped, so hue never shifts.
+
 ## 5. Presentation
 
 - **G-5.1** [auto] Every item belongs to a defined `section` (`traits`, `environment`).
@@ -162,7 +181,7 @@ Weights live in `scoring.yaml → dimension_scoring.evidence_weights`. Pilot dat
 | **T-3** [auto] | Every letter combination maps to **exactly one** type: 2⁴ = 16 sensitivity types, 2³ = 8 light types. Codes use valid letters in axis order. |
 | **T-4** [auto] | Each type belongs to a family whose letters match the code. |
 | **T-5** [auto] | Every family/type mascot has an illustration. |
-| **T-6** [auto] | Palette colours are `#RRGGBB`. |
+| **T-6** [auto] | Palettes are **generated from `palette_rules`** (`npm run palettes`) so that colour encodes the letters, and the validator rejects any palette that drifts from its rule. Main types: hue = family, depth = Change, accent = People & mood. Light types: hue = Light colour, light or dark card = Brightness, soft or vivid = Glare & flicker. Every palette meets WCAG contrast (text ≥ 4.5:1, graphics ≥ 3:1), and any two palettes in a set are ≥ 0.04 apart in Oklab [@ottosson2020]. See [reports/palette-report.md](../reports/palette-report.md). |
 | T-7 | Type texts describe the combination of poles, are positive or neutral, and never mention a condition. |
 | **T-8** [auto] | Every light type has an emblem illustration and a practical `setup` for home, work and screens. |
 

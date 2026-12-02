@@ -1,5 +1,6 @@
 import type { Item } from '../../engine';
 import { content } from '../content';
+import { LightScene } from './LightScene';
 
 interface Props {
   id: string;
@@ -18,6 +19,27 @@ export function Question({ id, text, item, value, onChange, index }: Props) {
   const format = item?.format ?? 'likert';
   const answered = typeof value === 'number';
   const qid = `q-${id}`;
+
+  if (format === 'image_choice' && item?.options) {
+    const cols = item.options.length % 3 === 0 ? 3 : 2;
+    return (
+      <div className={`question ${answered ? 'answered' : ''}`} id={qid} style={{ opacity: 1 }}>
+        <p className="qtext" id={`${qid}-t`}>
+          <span className="sr-only">Question {index + 1}. </span>
+          {text}
+        </p>
+        <div className={`picgrid cols-${cols}`} role="radiogroup" aria-labelledby={`${qid}-t`}>
+          {item.options.map((o, i) => (
+            <label key={i} className={`pic ${value === i ? 'selected' : ''}`}>
+              <input type="radio" className="sr-only" name={qid} checked={value === i} onChange={() => onChange(i)} />
+              {o.image && <LightScene spec={o.image} title={o.label} />}
+              <span className="pic-label">{o.label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   if (format === 'choice' && item?.options) {
     return (

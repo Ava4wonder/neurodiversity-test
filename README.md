@@ -6,7 +6,7 @@ An evidence-cited, **MBTI-style sensitivity test**. It looks at you from **4 cor
 
 It is built for the many people who feel "a bit different", such as easily overloaded by noise, particular about textures or temperature, quick to get bored, or drained by other people's moods, but who don't meet (and aren't looking for) a diagnosis. Sensitivity is treated as a normal trait that everyone has to some degree.
 
-> **Not a diagnostic tool, and no type is better than another.** v0.3.0 is a *draft*: evidence-cited but not yet piloted or normed.
+> **Not a diagnostic tool, and no type is better than another.** v0.4.0 is a *draft*: evidence-cited but not yet piloted or normed.
 
 **Live:** https://ava4wonder.github.io/neurodiversity-test/
 
@@ -47,6 +47,28 @@ Light is measured from five angles, not just "bright vs dim":
 
 The first three form a light code and one of **8 light types**: The Golden Hour, The Northern Light, The Sunbather, The Lighthouse, The Candlelight, The Moonlight, The Campfire and The Starlight. Liking light and being bothered by harsh light are measured **separately**, because research treats them as distinct dimensions. That's how the test tells "bright but soft" apart from "dim". The report gives a light-sensitivity map (glare, flicker, stripes & patterns, screens) and concrete lighting set-ups for home, work, screens and evenings, with colour temperatures in kelvin.
 
+### Pick the picture (v0.4)
+
+Five questions ask people to choose between **rendered scenes** in which only the light changes: a 3 × 3 grid of rooms to relax in and a grid of desks to work at (brightness × warm/neutral/cool), types of light source (bare bulb → uplight), window treatments (full sun → sheer curtain → blinds) and screen modes. The colours are **computed, not hand-picked**:
+
+- the tint comes from the physics of each colour temperature (black-body chromaticity, CIE);
+- warm and cool are equally far from neutral;
+- brightness steps are equal steps of perceived lightness (Oklab).
+
+The validator checks that the options differ only along the measured axes. No flashing and no high-contrast stripes.
+
+<p align="center">
+  <img src="docs/images/pictures-grid.png" alt="Picture question: 3 by 3 grid of the same living room under bright, medium and dim light in warm 2700 K, neutral 4000 K and cool 6500 K" width="760">
+</p>
+
+### Colours that mean something
+
+All 24 type palettes are generated from rules (`npm run palettes`), so a card's colours show its letters:
+- **Light types:** Dusky types get dark cards, Warm types amber, Cool types blue, and Glare-sensitive types soft, muted tones.
+- **Main types:** each family keeps its hue, Rooted vs Open changes the depth, and Attuned vs Buffered sets a rose or sand accent.
+
+Every palette passes WCAG contrast and is checked for distinctness ([palette report](reports/palette-report.md)).
+
 <p align="center">
   <img src="docs/images/light-types.png" alt="The 8 light types with emblems: Golden Hour, Northern Light, Sunbather, Lighthouse, Candlelight, Moonlight, Campfire, Starlight" width="900">
 </p>
@@ -68,9 +90,9 @@ The frontend holds **no test content and no scoring logic of its own**. It reads
 
 ## What's in v0.3.0
 
-- **82 scored statements + 1 descriptive** (≈ 14 min): 52 core and 30 in the "Your light world" section, including MBTI-style either/or questions and an "ideal surroundings" section. There is also an optional 90-second reaction game that feeds Focus style.
+- **87 scored items + 1 descriptive** (≈ 15 min): 52 core statements, 30 "Your light world" statements and **5 picture questions**, plus MBTI-style either/or questions and an "ideal surroundings" section. There is also an optional 90-second reaction game that feeds Focus style.
 - **Evidence on every item:** a level (*established* 37, *emerging* 45), a one-line basis and citations. **The level sets the scoring weight** (1 / 0.5 / 0). Humidity is scored at *emerging* weight, based on thermal-comfort research.
-- **74 references; all 69 DOIs verified against Crossref** (`npm run verify-refs`).
+- **78 references; all 72 DOIs verified against Crossref** (`npm run verify-refs`).
 - **Fully traceable reports:** item → keyed value → weight → angle score → letter → type, all shown on the results page.
 - **Response-quality checks:** attention checks, consistency pairs, straight-lining, speed.
 - Accessible: Atkinson Hyperlegible typeface, text size and spacing controls, dark mode, keyboard answering (1-5), mobile layout. Answers never leave the browser.
@@ -110,11 +132,12 @@ flowchart LR
 | `npm run verify-refs` | Checks every DOI against Crossref → `reports/reference-verification.md`. Behind an HTTPS proxy, run it with `NODE_USE_ENV_PROXY=1`. |
 | `npm run simulate` | Code recovery, **retest stability of the code**, and validity-rule checks on synthetic respondents → `reports/simulation-report.md` |
 | `npm run analyze -- <folder>` | Pilot item analysis (α, item-total r, inter-correlations, type distribution, scores by self-reported neurodivergence) → `reports/item-analysis.md` |
+| `npm run palettes` | Regenerates all type palettes from `palette_rules` and writes `reports/palette-report.md` (contrast, distinctness). |
 | `npm run docs` | Regenerates `docs/generated/`; CI fails if it's stale. |
-| `npm test` | 29 unit tests for the scoring engine. |
+| `npm test` | 35 unit tests (scoring engine, colour science, palettes, picture grids). |
 | `npm run build` | validate → type-check → production build. |
 
-**Current results:** 0 validator errors and 0 warnings · 69/69 DOIs verified · 96 % simulated recovery for both codes · retest: same full code 45 % (4-letter) / 56 % (light), and 74 % / 78 % when no angle is balanced · 29/29 tests passing.
+**Current results:** 0 validator errors and 0 warnings · 72/72 DOIs verified · simulated recovery 95 % (4-letter) / 97 % (light) · retest: same full code 47 % / 60 %, and 74 % / 92 % when no angle is balanced · all 24 palettes pass WCAG contrast · 35/35 tests passing.
 
 ## Project layout
 

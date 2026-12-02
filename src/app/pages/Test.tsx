@@ -12,7 +12,15 @@ interface Props {
 
 export function Test({ session, update, onFinish }: Props) {
   const order = useMemo(() => buildQuestionOrder(content), []);
-  const pages = useMemo(() => paginateBySection(order, content.testSet.presentation.items_per_page), [order]);
+  const pages = useMemo(
+    () =>
+      paginateBySection(
+        order,
+        content.testSet.presentation.items_per_page,
+        Object.fromEntries(content.testSet.sections.filter((s) => s.items_per_page).map((s) => [s.id, s.items_per_page!])),
+      ),
+    [order],
+  );
   const firstOpen = pages.findIndex((p) => p.some((q) => typeof session.responses[q.id] !== 'number'));
   const [page, setPage] = useState(firstOpen < 0 ? pages.length - 1 : firstOpen);
   const [hint, setHint] = useState(false);
@@ -63,7 +71,7 @@ export function Test({ session, update, onFinish }: Props) {
       if (e.target instanceof HTMLInputElement && e.target.type === 'checkbox') return;
       const n = Number(e.key);
       if (!Number.isInteger(n) || n < 1 || n > 5) return;
-      const idx = questions.findIndex((q) => typeof session.responses[q.id] !== 'number' && (itemById.get(q.id)?.format ?? 'likert') !== 'choice');
+      const idx = questions.findIndex((q) => typeof session.responses[q.id] !== 'number' && !['choice', 'image_choice'].includes(itemById.get(q.id)?.format ?? 'likert'));
       if (idx < 0) return;
       answer(questions[idx].id, content.testSet.response_scale.values[n - 1], idx);
     };
@@ -103,9 +111,11 @@ export function Test({ session, update, onFinish }: Props) {
             {section.intro}
           </p>
           {section.id === content.testSet.sections[0].id && <p className="small muted" style={{ margin: 0 }}>{content.testSet.response_scale.instruction}</p>}
-          <p className="tiny muted" style={{ margin: '8px 0 0' }}>
-            Tip: press <span className="kbd">1</span>–<span className="kbd">5</span> to answer the next statement with the keyboard.
-          </p>
+          {questions.some((q) => !['choice', 'image_choice'].includes(itemById.get(q.id)?.format ?? 'likert')) && (
+            <p className="tiny muted" style={{ margin: '8px 0 0' }}>
+              Tip: press <span className="kbd">1</span>–<span className="kbd">5</span> to answer the next statement with the keyboard.
+            </p>
+          )}
         </div>
       )}
 

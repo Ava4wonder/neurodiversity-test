@@ -6,7 +6,7 @@
  * Never edit the generated files by hand. Edit content/*.yaml and re-run.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { activeItems, formatOf, itemDimensions, itemWeight } from '../src/engine/load';
+import { activeItems, isOptionItem, itemDimensions, itemWeight } from '../src/engine/load';
 import { formatReference, refLink, shortCite } from '../src/app/lib/format';
 import { loadContentFromDisk } from './lib/load-node';
 
@@ -34,7 +34,7 @@ for (const d of c.testSet.dimensions) {
   const pole = (k?: string) => (k === 'reverse' ? d.poles[1].name : d.poles[0].name);
   md += `## ${d.id}: ${d.name} (${d.role === 'axis' ? 'code axis' : 'extra angle'}): ${d.poles[0].name}${d.poles[0].letter ? ` (${d.poles[0].letter})` : ''} ↔ ${d.poles[1].name}${d.poles[1].letter ? ` (${d.poles[1].letter})` : ''}\n\n${d.construct.trim()}\n\nAngle sources: ${cite(d.refs)}\n\n| ID | Statement | Points toward | Channel | Level | Weight | Basis | Sources |\n|---|---|---|---|---|---:|---|---|\n`;
   for (const i of di)
-    md += `| ${i.id} | ${esc(i.text)} | ${formatOf(i) === 'choice' ? 'options' : pole(i.keyed)} | ${i.channel ?? ''} | ${i.evidence.level} | ${itemWeight(c, i)} | ${esc(i.evidence.basis)} | ${cite(i.evidence.refs)} |\n`;
+    md += `| ${i.id} | ${esc(i.text)} | ${isOptionItem(i) ? 'options' : pole(i.keyed)} | ${i.channel ?? ''} | ${i.evidence.level} | ${itemWeight(c, i)} | ${esc(i.evidence.basis)} | ${cite(i.evidence.refs)} |\n`;
   md += '\n';
 }
 const desc = items.filter((i) => itemDimensions(i).length === 0 || itemWeight(c, i) === 0);

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { Report } from '../../engine';
+import type { Report, Responses } from '../../engine';
 import { content, dimById, lightAngles, lightAxes, lightTypeById } from '../content';
 import { downloadSvgAsPng } from '../lib/download';
 import { leanPole } from '../lib/profile';
@@ -7,10 +7,11 @@ import { AxisBar } from './AxisBar';
 import { Cite } from './Citations';
 import { TopicIcon } from './Icons';
 import { LightCard } from './LightCard';
+import { LightScene } from './LightScene';
 import { SensoryMap } from './SensoryMap';
 
 /** "Your light profile": light type, three light axes, light sensitivity map, daylight/evening angles and ideal lighting. */
-export function LightProfile({ report }: { report: Report }) {
+export function LightProfile({ report, responses }: { report: Report; responses: Responses }) {
   const cardRef = useRef<SVGSVGElement>(null);
   const [busy, setBusy] = useState(false);
   const cls = report.light;
@@ -21,6 +22,10 @@ export function LightProfile({ report }: { report: Report }) {
   const glareDef = dimById.get('GLR')!;
   const balanced = cls.letters.filter((l) => l.borderline).map((l) => dimById.get(l.dimensionId)!);
 
+  const picks = content.testSet.items
+    .filter((i) => i.format === 'image_choice' && typeof responses[i.id] === 'number')
+    .map((i) => ({ item: i, option: i.options![responses[i.id]] }))
+    .filter((p) => p.option?.image);
   const sun = scoreOf('SUN');
   const eve = scoreOf('EVE');
   const highChannels = glare.channels.filter((c) => c.band?.id === 'high');
@@ -117,6 +122,24 @@ export function LightProfile({ report }: { report: Report }) {
           })}
         </div>
       </div>
+
+      {picks.length > 0 && (
+        <>
+          <h3 style={{ marginTop: 22 }}>Your picture choices</h3>
+          <div className="picgrid cols-3" style={{ maxWidth: 'none', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}>
+            {picks.map(({ item, option }) => (
+              <div key={item.id} className="pic" style={{ cursor: 'default' }}>
+                <LightScene spec={option.image!} title={option.label} />
+                <span className="pic-label">
+                  <b>{option.label}</b>
+                  <br />
+                  {item.text}
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
       <h3 style={{ marginTop: 22 }}>Your ideal lighting</h3>
       <div className="comfort">
